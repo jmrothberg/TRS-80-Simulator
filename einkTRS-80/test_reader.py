@@ -76,58 +76,69 @@ class ControlsTest(unittest.TestCase):
         self.assertIsNone(self.ui.library)
         self.assertEqual("".join(self.ui.keys), 'LOAD "GAME10.bas"')
 
-    def test_directory_frames_and_navigation(self):
+    def test_directory_enter_escape_and_retained_filenames(self):
+        names = ["%02d.BAS" % i for i in range(38)]
+        names[14] += "x" * 59  # wraps to two rows and starts the second page
+        mock.files = lambda: list(reversed(names))
+        clock = iter(range(0, 100000, 150))
+        mock.ticks_ms = lambda: next(clock)
+        keys = iter(b"DIR\r\nq P\r\n\x1bLOAD 14")
+        mock.rx = lambda: next(keys, -1)
+        mock.classic = lambda: True
+        mock.touch = lambda: -2
+        mock.tx = lambda text: None
+        mock.idle = lambda: None
+        frames, buttons = [], []
+        mock.console = lambda text, pixels, cursor: frames.append((text, cursor))
+        mock.button = lambda *args: buttons.append(args)
+        mock.present = lambda: None
+        machine = reader.ReaderBasic()
+        self.assertEqual(machine.get_line(), "DIR")
+        buttons.clear()
+        frames.clear()
+        machine.command("DIR")
+        self.assertFalse(buttons)
+        first_rows = [text[:64].rstrip() for text, cursor in frames]
+        self.assertEqual(first_rows, [names[0], names[14][:64]])
+        for text, cursor in frames:
+            self.assertEqual(cursor, -1)
+            self.assertEqual(text[960:], " " * 64)
+        rows = ["".join(r).rstrip() for r in machine.screen]
+        self.assertEqual(rows[:2], [names[14][:64], names[14][64:]])
+        self.assertEqual(rows[2:15], names[15:28])
+        basic.show_prompt(machine)
+        for _ in range(7):
+            machine.screen_write(machine.poll_key())
+        self.assertEqual("".join(machine.screen[15]).rstrip(), ">LOAD 14")
+        self.assertEqual("".join(machine.screen[0]).rstrip(), names[14][:64])
+
+    def test_directory_last_page_and_physical_controls(self):
         mock.classic = lambda: True
         mock.ticks_ms = lambda: 100
-        mock.tx = lambda s: None
-        mock.idle = lambda: None
-        names = ["%02d.BAS" % i for i in range(28)]
-        # These long filenames need two and four rows respectively.
-        names[13] += "a" * 65
-        names[14] += "b" * 248
-        mock.files = lambda: list(reversed(names))
-        machine = reader.ReaderBasic()
-        old_screen = [row[:] for row in machine.screen]
-        frames = []
-        buttons = iter((32, 16, 8, 2, 1))
-        def press():
-            frame = machine.controls.directory_frame
-            self.assertEqual(len(frame), 1024)
-            frames.append([frame[i:i+64].rstrip() for i in range(0, 1024, 64)])
-            mask = next(buttons)
-            machine.controls.physical(mask, 1000)
-            machine.controls.physical(mask, 1500)
-            machine.controls.physical(0, 1510)
-            self.assertEqual(len(machine.controls.keys), 1)
-            return machine.controls.keys.pop()
-        machine.poll_key = press
-        machine.command("dir")
-        self.assertEqual([f[0].split()[-1] for f in frames], ["1/3", "2/3", "1/3", "2/3", "3/3"])
-        self.assertEqual("".join(row for i in (0, 1, 4) for row in frames[i][1:15]), "".join(names))
-        self.assertEqual(machine.screen, old_screen)
-        self.assertIsNone(machine.controls.directory_frame)
-
-    def test_directory_empty_exact_and_touch(self):
-        mock.classic = lambda: False
-        mock.ticks_ms = lambda: 100
-        mock.tx = lambda s: None
-        mock.idle = lambda: None
-        for count in (0, 14, 15):
+        mock.tx = lambda text: None
+        for count in (0, 15, 16, 30):
             with self.subTest(count=count):
-                mock.files = lambda: ["%02d.BAS" % i for i in range(count)]
+                names = ["GAME%02d.BAS" % i for i in range(count)]
+                mock.files = lambda: names
                 machine = reader.ReaderBasic()
-                self.ui = machine.controls
-                frames = []
-                def tap_next():
-                    frames.append(self.ui.directory_frame)
-                    self.tap("N")
-                    return self.ui.keys.pop()
-                machine.poll_key = tap_next
+                pages = []
+                def confirm():
+                    pages.append("".join(machine.screen[0]).strip())
+                    machine.controls.physical(2, 1000)
+                    machine.controls.physical(2, 1500)
+                    self.assertEqual(machine.controls.keys, ["\r"])
+                    return machine.controls.keys.pop()
+                machine.poll_key = confirm
                 machine.command("DIR")
-                self.assertEqual(len(frames), 2 if count == 15 else 1)
-                self.assertIn("Space: Done", frames[-1])
-                if not count:
-                    self.assertIn("(empty)", frames[0])
+                self.assertEqual(len(pages), 1 if count > 15 else 0)
+                machine.controls.physical(2 if pages else 0, 1600)
+                self.assertFalse(machine.controls.keys)
+                expected = names[15:] if count > 15 else names or ["(empty)"]
+                self.assertEqual(["".join(r).rstrip() for r in machine.screen[:len(expected)]], expected)
+                self.assertEqual(machine.cursor, len(expected)*64)
+        self.ui.in_directory = True
+        self.ui.physical(1, 1000)
+        self.assertEqual(self.ui.keys.pop(), "\x1b")
 
     def test_adventure_picker(self):
         self.ui.can_load = True

@@ -75,9 +75,6 @@ static void label(int x,int y,const char *s) {
 void reader_console(const char *s,size_t length,const uint8_t *pixels,int cursor) {
     memset(work,255,frameBytes);
     label(16,12,"TRS-80  /  LEVEL II BASIC");
-#if FREEINK_DEVICE_X4CLASSIC
-    label(358,12,"BACK: MENU   OK: SELECT");
-#endif
     rect(0,39,800,1);
     for(int i=0;i<6144;++i) if(pixels[i/8]&(1<<(i%8))) {
         int row=i/128;

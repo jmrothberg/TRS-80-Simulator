@@ -93,7 +93,8 @@ class Controls:
         self.keys = []
         self.break_pending = False
         self.library = None
-        self.directory_frame = None
+        self.in_directory = False
+        self.mask_until_release = 0
         self.adventures = False
         self.page = 0
         self.can_load = False
@@ -106,15 +107,6 @@ class Controls:
             x = left + width * i // len(labels)
             end = left + width * (i + 1) // len(labels)
             self.boxes.append((x, y, end-x, height, label, action))
-
-    def directory_page(self, frame, last):
-        self.directory_frame = frame
-        self.boxes = []
-        forward = "DONE" if last else "NEXT"
-        if self.classic:
-            self.boxes.append((350, 0, 450, 39, "BACK: CLOSE   OK: " + forward, ""))
-        self.row(330, 90, ("PREVIOUS", "CLOSE", forward), ("P", "Q", "N"))
-        self.redraw = True
 
     def layout(self):
         self.boxes = [(650, 0, 150, 40, "MENU", "menu")]
@@ -167,15 +159,14 @@ class Controls:
         return self.boxes[1:]
 
     def physical(self, mask, now):
+        self.mask_until_release &= mask
+        mask &= ~self.mask_until_release
         pressed = mask & ~self.previous_buttons
         self.previous_buttons = mask
-        if self.directory_frame is not None:
-            if pressed & 1:
-                self.keys.append("Q")
-            elif pressed & (4 | 16):
-                self.keys.append("P")
-            elif pressed & (2 | 8 | 32):
-                self.keys.append("N")
+        if self.in_directory:
+            if pressed & 3:
+                self.keys.append("\x1b" if pressed & 1 else "\r")
+                self.mask_until_release |= pressed & 3
             return
         if pressed & 1:  # Back is always available even while a program is running.
             if self.bt is not None:
@@ -233,17 +224,17 @@ class Controls:
         self.redraw = True
 
     def sample(self, x, y, now):
+        if self.in_directory:
+            if x >= 0 and not self.held:
+                self.keys.append("\r")
+            self.held = "outside" if x >= 0 else ""
+            return
         action = ""
         if x >= 0:
             for bx, by, w, h, label, key in reversed(self.boxes):
                 if bx <= x < bx+w and by <= y < by+h:
                     action = key
                     break
-        if self.directory_frame is not None:
-            if action and not self.held:
-                self.keys.append(action)
-            self.held = "outside" if x >= 0 else ""
-            return
         if self.held and (self.mode == "keyboard" or self.library is not None) and x >= 0:
             return
         if action == self.held:
@@ -331,6 +322,7 @@ class ReaderBasic(Basic):
         self.adventure_file = None
         self.sample_at = self.paint_at = board.ticks_ms()
         self.draw_pending = True
+        self.previous_cr = False
 
     def emit(self, text):
         self.screen_write(text)
@@ -359,12 +351,18 @@ class ReaderBasic(Basic):
                     self.controls.bt = state
                     self.controls.layout()
             ch = board.rx()
-            if ch in (3, 27):
+            if ch >= 0:
+                # Treat a terminal's CRLF as one Enter, including after typing DIR.
+                skip_lf = ch == 10 and self.previous_cr
+                self.previous_cr = ch == 13
+                if skip_lf:
+                    ch = -1
+            if ch == 27 and self.controls.in_directory:
+                self.controls.keys.append("\x1b")
+            elif ch in (3, 27):
                 self.controls.break_pending = True
             elif 256 <= ch <= 260:
-                if self.controls.directory_frame is not None:
-                    self.controls.keys.append(("P", "N", "P", "N", "N")[ch-256])
-                elif self.running and not self.editing and not self.controls.menu and self.controls.bt is None:
+                if self.running and not self.editing and not self.controls.menu and self.controls.bt is None:
                     key = PROFILES[self.controls.profile][1][ch-256]
                     if not self.controls.keys or self.controls.keys[-1] != key:
                         self.controls.keys.append(key)
@@ -376,13 +374,11 @@ class ReaderBasic(Basic):
             raise KeyboardInterrupt
         if (self.draw_pending or self.dirty or self.controls.redraw) and board.elapsed(now, self.paint_at) >= 135:
             self.paint_at = now
-            if self.controls.directory_frame is None:
-                text = "".join("".join(row) for row in self.screen)
-                board.console(text, self.pixels, -1 if self.running else self.cursor)
-            else:
-                board.console(self.controls.directory_frame, bytes(768), -1)
-            for x, y, w, h, label, action in self.controls.boxes:
-                board.button(x, y, w, h, label, action == self.controls.focus)
+            text = "".join("".join(row) for row in self.screen)
+            board.console(text, self.pixels, -1 if self.running or self.controls.in_directory else self.cursor)
+            if not self.controls.in_directory:
+                for x, y, w, h, label, action in self.controls.boxes:
+                    board.button(x, y, w, h, label, action == self.controls.focus)
             board.present()
             self.draw_pending = self.dirty = self.controls.redraw = False
 
@@ -396,44 +392,36 @@ class ReaderBasic(Basic):
         return ""
 
     def show_directory(self):
-        # Header and help occupy two of the 16 console rows. Wrap long SD names
-        # before paginating so the next page always starts with a whole filename.
-        pages = [[]]
-        for name in list_sd():
-            rows = [name[i:i+64] for i in range(0, len(name), 64)]
-            if len(pages[-1]) + len(rows) > 14:
-                pages.append([])
-            pages[-1].extend(rows)
-        if not pages[0]:
-            pages[0].append("(empty)")
-        page = 0
+        # Keep a whole filename on one page and reserve the last row for BASIC.
+        names = list_sd() or ["(empty)"]
+        self.controls.in_directory = True
         try:
-            while True:
-                title = "DIRECTORY /TRS80   Page %d/%d" % (page+1, len(pages))
-                help_line = "P: Previous   Q: Close   " + (
-                    "Space: Done" if page+1 == len(pages) else "Space: Next")
-                lines = [title] + pages[page]
-                lines += [""] * (15-len(lines)) + [help_line]
-                frame = "".join(row + " " * (64-len(row)) for row in lines)
-                self.controls.directory_page(frame, page+1 == len(pages))
-                for row in [title] + pages[page] + [help_line]:
-                    board.tx(row + "\n")
-                while True:
-                    ch = self.poll_key().upper()
-                    if ch == "Q":
-                        return
-                    if ch in ("N", " "):
-                        page += 1
-                        if page == len(pages):
-                            return
+            index = 0
+            while index < len(names):
+                self.execute("CLS")
+                row = 0
+                while index < len(names):
+                    name = names[index]
+                    height = max(1, (len(name) + 63) // 64)
+                    if row + height > 15:
                         break
-                    if ch == "P" and page:
-                        page -= 1
+                    self.screen_write(name)
+                    board.tx(name + "\n")
+                    row += height
+                    self.cursor = row * 64
+                    index += 1
+                if index == len(names):
+                    return
+                while True:
+                    ch = self.poll_key()
+                    if ch == "\x1b":
+                        return
+                    if ch in ("\r", "\n"):
                         break
                     board.idle()
         finally:
-            self.controls.directory_frame = None
-            self.controls.layout()
+            self.controls.in_directory = False
+            self.draw_pending = True
 
     def command(self, line):
         if line.strip().upper() == "DIR":
