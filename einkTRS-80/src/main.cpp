@@ -7,6 +7,7 @@
 #include <XteinkDetect.h>
 #include <mbedtls/sha256.h>
 #include "board.h"
+#include "console_cells.h"
 #include "bluetooth.h"
 #include "assets.h"
 #include "program_icons.h"
@@ -81,21 +82,13 @@ void reader_console(const char *s,size_t length,const uint8_t *pixels,int cursor
         int row=i/128;
         rect(16+(i%128)*6,42+row*16/3,6,(row+1)*16/3-row*16/3);
     }
-    size_t pos=0;
-    for(int i=0;i<1024 && pos<length;++i) {
-        unsigned ch=(uint8_t)s[pos++];
-        // MicroPython UTF-8 strings can contain BASIC semigraphic characters.
-        if(ch>=0xc0 && pos<length) {
-            unsigned lead=ch;
-            ch &= lead>=0xf0 ? 7 : lead>=0xe0 ? 15 : 31;
-            while(pos<length && ((uint8_t)s[pos]&0xc0)==0x80) ch=(ch<<6)|((uint8_t)s[pos++]&63);
-        }
-        int x=16+(i%64)*12,y=42+(i/64)*16;
+    draw_console_cells(s,length,[&](size_t cell,unsigned ch) {
+        int x=16+(cell%64)*12,y=42+(cell/64)*16;
         if(ch>=128 && ch<192) {
             for(int b=0;b<6;++b) if(ch&(1<<b))
                 rect(x+b%2*6,y+b/2*16/3,6,(b/2+1)*16/3-b/2*16/3);
         } else glyph(x,y,ch);
-    }
+    });
     if(cursor>=0 && cursor<1024) rect(16+cursor%64*12,56+cursor/64*16,10,2);
 }
 void reader_desktop(int page,int count) {
