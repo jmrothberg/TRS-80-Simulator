@@ -669,19 +669,21 @@ class Basic:
             value = float(value)
         self.vars[key] = value
 
-    def tab_to(self, column):
+    def tab_to(self, column, emit):
         column = int(column)
         if column < 0:
             raise ValueError('FC')
         column %= 64
         here = self.cursor % 64
         if here > column:
-            self.emit('\n')
+            emit('\n')
             here = 0
         if column > here:
-            self.emit(' ' * (column - here))
+            emit(' ' * (column - here))
 
-    def print_text(self, text):
+    def print_text(self, text, emit=None):
+        if emit is None:
+            emit = self.emit
         parts, separators, quoted, depth, start = [], [], False, 0, 0
         for i, ch in enumerate(text):
             if ch == '"': quoted = not quoted
@@ -696,16 +698,16 @@ class Basic:
         for i, part in enumerate(parts):
             folded = part.upper().replace(' ', '')
             if folded.startswith('TAB(') and folded.endswith(')'):
-                self.tab_to(self.eval(part[part.upper().find('(') + 1:-1]))
+                self.tab_to(self.eval(part[part.upper().find('(') + 1:-1]), emit)
             elif folded.startswith('SPC(') and folded.endswith(')'):
                 count = int(self.eval(part[part.upper().find('(') + 1:-1]))
                 if count > 0:
-                    self.emit(' ' * count)
+                    emit(' ' * count)
             elif part:
-                self.emit(printable(self.eval(part)))
-            if i < len(separators) and separators[i] == ',': self.emit(' ' * 8)
+                emit(printable(self.eval(part)))
+            if i < len(separators) and separators[i] == ',': emit(' ' * 8)
         if not separators or len(parts[-1]) or text[-1:] not in ';,':
-            self.emit('\n')
+            emit('\n')
 
     def print_using(self, text):
         """PRINT USING with # numeric fields. Other characters are copied."""
@@ -797,8 +799,8 @@ class Basic:
             self.cont_pc = None
         self.refresh()
 
-    def list_lines(self, spec):
-        """LIST, LIST n (from n on), LIST n-m, LIST n-, LIST -m."""
+    def program_listing(self, spec):
+        """Yield the selected numbered lines in program order."""
         spec = spec.strip()
         lo = hi = None
         if spec and spec != '-':
@@ -807,13 +809,17 @@ class Basic:
                 lo = int(left) if left.strip() else None
                 hi = int(right) if right.strip() else None
             else:
-                lo = int(spec)
+                lo = hi = int(spec)
         for number in sorted(self.program):
             if lo is not None and number < lo:
                 continue
             if hi is not None and number > hi:
                 continue
-            self.emit(str(number) + ' ' + self.program[number] + '\n')
+            yield str(number) + ' ' + self.program[number]
+
+    def list_lines(self, spec):
+        for line in self.program_listing(spec):
+            self.emit(line + '\n')
 
     def execute_parts(self, parts):
         """Colon statements inside IF. A GOSUB returns to the rest of this chain."""
@@ -906,18 +912,16 @@ class Basic:
             lhs, rhs = (body if word == 'LET' else s).split('=', 1)
             self.set_var(lhs, self.eval(rhs))
         elif word == 'PRINT' or word == 'PRINT@':
+            if word == 'PRINT' and body.startswith('@'):
+                word, body = 'PRINT@', body[1:].lstrip()
             if word == 'PRINT' and body.upper().startswith('USING '):
                 self.print_using(body[6:].strip())
             elif word == 'PRINT@':
-                pos, rest = split_top(s[6:].strip(), ',')[0], split_top(s[6:].strip(), ',')
-                n = int(self.eval(pos))
+                fields = split_top(body, ',')
+                n = int(self.eval(fields[0]))
                 if not 0 <= n < 1024: raise ValueError('FC')
-                value = ''.join(printable(self.eval(x)) for x in rest[1:] if x)
-                for i, ch in enumerate(value):
-                    if n + i < 1024:
-                        self.screen[(n+i)//64][(n+i)%64] = ch
-                        self.text_colors[n+i] = self.color_fg
-                self.dirty = True
+                self.cursor = n
+                self.print_text(','.join(fields[1:]), self.screen_write)
             else: self.print_text(body)
             # Immediate PRINT is drawn with the following > prompt. A running
             # program waits for INPUT, CLS, or the end of RUN.

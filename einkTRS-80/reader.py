@@ -93,7 +93,7 @@ class Controls:
         self.keys = []
         self.break_pending = False
         self.library = None
-        self.in_directory = False
+        self.in_listing = False
         self.mask_until_release = 0
         self.adventures = False
         self.page = 0
@@ -163,7 +163,7 @@ class Controls:
         mask &= ~self.mask_until_release
         pressed = mask & ~self.previous_buttons
         self.previous_buttons = mask
-        if self.in_directory:
+        if self.in_listing:
             if pressed & 3:
                 self.keys.append("\x1b" if pressed & 1 else "\r")
                 self.mask_until_release |= pressed & 3
@@ -224,7 +224,7 @@ class Controls:
         self.redraw = True
 
     def sample(self, x, y, now):
-        if self.in_directory:
+        if self.in_listing:
             if x >= 0 and not self.held:
                 self.keys.append("\r")
             self.held = "outside" if x >= 0 else ""
@@ -357,7 +357,7 @@ class ReaderBasic(Basic):
                 self.previous_cr = ch == 13
                 if skip_lf:
                     ch = -1
-            if ch == 27 and self.controls.in_directory:
+            if ch == 27 and self.controls.in_listing:
                 self.controls.keys.append("\x1b")
             elif ch in (3, 27):
                 self.controls.break_pending = True
@@ -375,8 +375,8 @@ class ReaderBasic(Basic):
         if (self.draw_pending or self.dirty or self.controls.redraw) and board.elapsed(now, self.paint_at) >= 135:
             self.paint_at = now
             text = "".join("".join(row) for row in self.screen)
-            board.console(text, self.pixels, -1 if self.running or self.controls.in_directory else self.cursor)
-            if not self.controls.in_directory:
+            board.console(text, self.pixels, -1 if self.running or self.controls.in_listing else self.cursor)
+            if not self.controls.in_listing:
                 for x, y, w, h, label, action in self.controls.boxes:
                     board.button(x, y, w, h, label, action == self.controls.focus)
             board.present()
@@ -391,41 +391,47 @@ class ReaderBasic(Basic):
             return self.controls.keys.pop(0)
         return ""
 
-    def show_directory(self):
-        # Keep a whole filename on one page and reserve the last row for BASIC.
-        names = list_sd() or ["(empty)"]
-        self.controls.in_directory = True
+    def show_listing(self, lines):
+        # Reserve row 16 for the prompt. Keep each entry together if it fits a
+        # page, and split an unusually long BASIC line across as many as it needs.
+        self.controls.in_listing = True
+        row = 0
         try:
-            index = 0
-            while index < len(names):
-                self.execute("CLS")
-                row = 0
-                while index < len(names):
-                    name = names[index]
-                    height = max(1, (len(name) + 63) // 64)
+            for line in lines:
+                for start in range(0, max(1, len(line)), 15*64):
+                    part = line[start:start+15*64]
+                    height = max(1, (len(part) + 63) // 64)
                     if row + height > 15:
-                        break
-                    self.screen_write(name)
-                    board.tx(name + "\n")
+                        while True:
+                            ch = self.poll_key()
+                            if ch == "\x1b":
+                                return
+                            if ch in ("\r", "\n"):
+                                break
+                            board.idle()
+                        row = 0
+                    if not row:
+                        self.execute("CLS")
+                    self.screen_write(part)
+                    for i in range(0, len(part), 64):
+                        board.tx(part[i:i+64])
+                    if start+len(part) == len(line):
+                        board.tx("\n")
                     row += height
                     self.cursor = row * 64
-                    index += 1
-                if index == len(names):
-                    return
-                while True:
-                    ch = self.poll_key()
-                    if ch == "\x1b":
-                        return
-                    if ch in ("\r", "\n"):
-                        break
-                    board.idle()
         finally:
-            self.controls.in_directory = False
+            self.controls.in_listing = False
             self.draw_pending = True
+
+    def list_lines(self, spec):
+        if spec.strip() == "-":
+            self.show_listing(self.program_listing(spec))
+        else:
+            super().list_lines(spec)
 
     def command(self, line):
         if line.strip().upper() == "DIR":
-            return self.show_directory()
+            return self.show_listing(list_sd() or ["(empty)"])
         if line.strip().upper().startswith("ADVENTURE "):
             name = filename(line.strip()[10:])
             if not name.lower().endswith(".dat") or not board.exists(name):

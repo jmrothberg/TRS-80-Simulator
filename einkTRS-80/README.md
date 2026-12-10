@@ -8,6 +8,8 @@ Insert a writable FAT32 microSD card. The firmware installs 61 editable BASIC pr
 
 At an empty prompt, choose **Menu → Load program** and select a filename. On the Classic, choose **Menu → Run** to start it. On the Pro, press **Enter** to load the selected listing and then enter **RUN**. Loading replaces the BASIC program in memory. Save edits first. Type `DIR` to list filenames. Press **Enter** to continue or **Esc** to stop. The BASIC prompt appears below the last filenames displayed, so you can read their spelling while typing. The Classic’s **Confirm** and **Back** buttons work as Enter and Esc. On the Pro you can also tap to advance.
 
+Use `LIST 1010` to display one program line or `LIST 1000-1050` for a range. `LIST 1010-` starts at that number and `LIST -1010` ends there. Plain `LIST` scrolls the program. `LIST -` pauses between screens with the same Enter and Esc controls as `DIR`.
+
 For Scott Adams, choose **Menu → Scott Adams**, select a data file such as **ADV01.DAT** (Adventureland), and press **Confirm** on the Classic or tap the filename on the Pro. You can also type `ADVENTURE ADV01.DAT`. The reader opens `SCOTTADV.BAS` and the chosen data file from the card. Answer **N** to start or **Y** to restore. During play, `SAVE` and `RESTORE` use a single shared `/TRS80/SAVE.DAT` slot. Saving in another adventure replaces the previous save.
 
 To write a new program, enter each line below separately. After the `SAVED` message, the file is on the card. After a restart, enter `LOAD HELLO` and `RUN`.

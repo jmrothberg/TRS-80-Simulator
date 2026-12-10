@@ -136,9 +136,71 @@ class ControlsTest(unittest.TestCase):
                 expected = names[15:] if count > 15 else names or ["(empty)"]
                 self.assertEqual(["".join(r).rstrip() for r in machine.screen[:len(expected)]], expected)
                 self.assertEqual(machine.cursor, len(expected)*64)
-        self.ui.in_directory = True
+        self.ui.in_listing = True
         self.ui.physical(1, 1000)
         self.assertEqual(self.ui.keys.pop(), "\x1b")
+
+    def test_list_one_line_ranges_and_paged_program(self):
+        mock.classic = lambda: True
+        mock.ticks_ms = lambda: 100
+        output = []
+        mock.tx = output.append
+        machine = reader.ReaderBasic()
+        for i in range(1, 33):
+            machine.command("%d REM LINE %d" % (i*10, i))
+        machine.command("LIST 100")
+        self.assertEqual(output, ["100 REM LINE 10\n"])
+        output.clear()
+        machine.command("LIST 101")
+        self.assertEqual(output, [])
+        for spec, count in (("100-120", 3), ("310-", 2), ("-20", 2), ("", 32)):
+            output.clear()
+            machine.command("LIST " + spec)
+            self.assertEqual(len(output), count)
+        # A full first page, then a single source line longer than a screen.
+        machine.program[160] = "REM " + "X" * 1100
+        keys = iter(("\r", "\x1b"))
+        pages = []
+        def press():
+            pages.append("".join(machine.screen[0]).rstrip())
+            return next(keys)
+        machine.poll_key = press
+        machine.command("LIST -")
+        self.assertEqual(pages, ["10 REM LINE 1", "160 REM " + "X"*56])
+        self.assertEqual(machine.cursor, 960)
+        self.assertFalse(machine.controls.in_listing)
+        output.clear()
+        machine.poll_key = lambda: "\r"
+        machine.command("LIST -")
+        self.assertTrue("320 REM LINE 32\n" in "".join(output))
+        self.assertEqual("".join(output).replace("\x1b[2J\x1b[H", ""),
+                         "".join(line + "\n" for line in machine.program_listing("")))
+
+    def test_invad_cs_score_and_game_loop(self):
+        mock.classic = lambda: True
+        mock.ticks_ms = lambda: 100
+        output = []
+        mock.tx = output.append
+        sys.modules["microtrs_hw"] = reader
+        listing = ROOT / "fpga_storage" / "INVAD_CS.bas"
+        mock.read = lambda name: listing.read_text()
+        machine = reader.ReaderBasic()
+        machine.check_break = lambda: None
+        machine.refresh = lambda: None
+        keys = iter(("X", "A", " ", "S"))
+        def input_key():
+            key = next(keys, None)
+            if key is None:
+                self.assertEqual("".join(machine.screen[0]).rstrip(), "SCORE: 0  LIVES: 3")
+                raise KeyboardInterrupt
+            return key
+        machine.poll_key = input_key
+        machine.command("LOAD INVAD_CS.BAS")
+        machine.command("RUN")
+        self.assertIn("BREAK IN 2010", "".join(output))
+        self.assertEqual(machine.get_var("S"), 120)
+        self.assertTrue(any(machine.arrays["B"]))
+        self.assertTrue(any(machine.pixels))
 
     def test_adventure_picker(self):
         self.ui.can_load = True
