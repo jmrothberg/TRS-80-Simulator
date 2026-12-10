@@ -1,7 +1,8 @@
-# TRS-80 Model I BASIC Simulator
-Jonathan M. Rothberg updated January 21st 2026
+# TRS-80 Model I BASIC desktop guide
 
-A faithful recreation of the 1978 Radio Shack TRS-80 Model I computer with Level II BASIC, featuring authentic immediate mode interaction and modern conveniences including Hailo-10H AI accelerator support.
+Jonathan M. Rothberg
+
+Use this guide for the Python/Tkinter simulator on a desktop or Raspberry Pi. It covers the green-screen prompt, editor, debugger, and optional AI assistant. For the browser, CrowPanel, Xteink X4 Classic, Xteink X4 Pro, and related FPGA hardware, see the [platform overview](README.md#where-it-runs).
 
 ## Features
 
@@ -9,8 +10,8 @@ A faithful recreation of the 1978 Radio Shack TRS-80 Model I computer with Level
 - **Green phosphor display** - 64×16 text, 128×48 graphics
 - **Immediate mode** - Type commands directly on the screen like the original
 - **Blinking block cursor** - Authentic cursor behavior (disappears during program execution)
-- **Level II BASIC** - Complete implementation of the original interpreter
-- **Memory limitations** - Single-letter variables, line numbers required
+- **Level II BASIC** - Runs numbered text listings and immediate commands
+- **Variable names** - The first two characters are significant
 - **BREAK key support** - Stop infinite loops like the original
 
 ### Modern Enhancements
@@ -27,31 +28,15 @@ A faithful recreation of the 1978 Radio Shack TRS-80 Model I computer with Level
 
 ### Installation
 
-1. Clone the repository:
-```bash
-git clone https://github.com/yourusername/TRS_80_SIM.git
-cd TRS_80_SIM
+Install Python 3 with Tkinter, then run the following in a terminal. The same entry point works on Raspberry Pi.
+
+```sh
+git clone https://github.com/jmrothberg/TRS-80-Simulator.git
+cd TRS-80-Simulator
+python3 TRS80_Aug_10_26.py
 ```
 
-2. Install Python dependencies:
-```bash
-pip install -r requirements.txt
-```
-
-3. **For Hailo-10H support on Raspberry Pi:**
-```bash
-# Follow the Hailo setup guide
-cat HAILO_SETUP_README.md
-```
-
-4. Run the simulator:
-```bash
-# For Raspberry Pi with Hailo support:
-python TRS80_July_27_26.py
-
-# For legacy 2x scaling version:
-python TRS80_July_27_26.py
-```
+On Windows, you can launch the same file with `py -3 TRS80_Aug_10_26.py`. The BASIC simulator runs without the optional AI packages. For the Raspberry Pi 5 assistant, see the [Hailo-10H setup guide](Hailo_for_Pi/HAILO_SETUP_README.md).
 
 ### Basic Usage
 
@@ -206,7 +191,7 @@ The simulator supports hardware-accelerated AI models using the Hailo-10H AI acc
 - Keyboard buffer: Address 14400
 
 ### Variable Limitations
-- Names: Single letter (A-Z) or letter+digit (A0-Z9)
+- Names: The first two characters are significant
 - Strings: Must end with $ (A$, B1$)
 - Arrays: Single dimension only, use DIM first
 
@@ -234,7 +219,7 @@ The simulator supports hardware-accelerated AI models using the Hailo-10H AI acc
 
 4. **LLM Assistant not working**
    - **For standard Ollama (CPU/CUDA/AMD/Apple Silicon):** See `OLLAMA_SETUP.md`
-   - **For Hailo-10H acceleration:** See `HAILO_SETUP_README.md`
+   - **For Hailo-10H acceleration:** See [Hailo-10H setup](Hailo_for_Pi/HAILO_SETUP_README.md)
    - Ensure the appropriate server is running:
      - Standard Ollama: `ollama serve` (port 11434)
      - Hailo-ollama: `~/.local/bin/hailo-ollama` (port 8000)
@@ -247,23 +232,13 @@ The simulator supports hardware-accelerated AI models using the Hailo-10H AI acc
 
 The repository includes several example programs:
 - `Hello_world.bas` - Classic first program
-- `Invaders.bas` - Space Invaders game
+- `Invaders_V.bas` - Space Invaders game
 - `complex_test_suite.bas` - Feature demonstrations
 - `Example.bas` - Various BASIC examples
 
 ## Building Executables
 
-To create standalone executables:
-
-### macOS
-```bash
-pyinstaller TRS_Mac.spec
-```
-
-### Raspberry Pi
-```bash
-pyinstaller TRS_PI.spec
-```
+For the PyInstaller command and macOS launch instructions, see [Building a standalone executable](README.md#building-a-standalone-executable-pyinstaller).
 
 ## Contributing
 
@@ -287,7 +262,7 @@ This project recreates the TRS-80 Model I computer for educational and historica
 
 - [TRS80_BASIC_REFERENCE.md](TRS80_BASIC_REFERENCE.md) - Complete BASIC language reference
 - [OLLAMA_SETUP.md](OLLAMA_SETUP.md) - Standard Ollama setup guide (CPU/CUDA/AMD/Apple Silicon)
-- [HAILO_SETUP_README.md](HAILO_SETUP_README.md) - Hailo-10H setup for Raspberry Pi
+- [HAILO_SETUP_README.md](Hailo_for_Pi/HAILO_SETUP_README.md) - Hailo-10H setup for Raspberry Pi
 - [TRS-80 Model I Wikipedia](https://en.wikipedia.org/wiki/TRS-80)
 
 ---

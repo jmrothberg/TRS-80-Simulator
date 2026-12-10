@@ -1,41 +1,28 @@
-# TRS-80 Model I Level II BASIC Simulator
+# TRS-80 Model I Level II BASIC
 
-[einkTRS-80](einkTRS-80/README.md) runs Level II BASIC on Xteink X4 Classic and Pro readers with a writable microSD program library.
+Run numbered TRS-80 BASIC programs on a desktop computer, Raspberry Pi, in a web browser, or on a standalone e-ink device. The editions share a 64×16 text screen and 128×48 BASIC graphics.
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Live Demo](https://img.shields.io/badge/demo-GitHub_Pages-brightgreen)](https://jmrothberg.github.io/TRS-80-Simulator/)
+## Where it runs
 
-Two faithful TRS-80 Model I Level II BASIC emulators — a **Python desktop app** (Tkinter) and a **browser-based JavaScript version** — that run vintage BASIC programs on a green-on-black 64x16 text / 128x48 graphics display. Both support tape I/O (`INPUT#-1` / `PRINT#-1`) for loading data files, and both include a built-in debugger.
+- **Desktop (macOS, Windows, Linux) and Raspberry Pi** — Run `TRS80_Aug_10_26.py` with Python 3 and Tkinter. The desktop app includes an editor and debugger. The Raspberry Pi 5 can also use a Hailo-10H for the optional AI assistant. [Desktop setup and controls](TRS_80_README.md)
+- **Web browser** — Open the JavaScript edition locally or use the hosted version without installing anything. [Local browser app](web_TRS_80/index.html) · [Play online](https://jmrothberg.github.io/TRS-80-Simulator/)
+- **Elecrow CrowPanel 5.79-inch e-paper (ESP32-S3)** — MicroPython runs BASIC on the panel. Type with a PS/2 keyboard or the USB serial console and save programs to microSD. [CrowPanel setup](microTRS-80/README.md)
+- **Xteink X4 Classic** — The reader boots to BASIC. Its physical buttons select programs and control games. A Bluetooth keyboard or USB terminal handles typing. [Classic firmware](einkTRS-80/firmware/trs80-x4-classic-firmware.zip) · [Controls](einkTRS-80/README.md#x4-classic-controls)
+- **Xteink X4 Pro** — Tap a program icon to run it. The top-right menu opens Bluetooth pairing or the bottom touch keypad. Both Xteink editions load and save editable programs in `/TRS80` on microSD. [Pro firmware](einkTRS-80/firmware/trs80-x4-pro-firmware.zip) · [Touch controls](einkTRS-80/README.md#x4-pro-touch-controls)
 
-**JMR FPGA parity (Sep 2026):** both interpreters also implement the FPGA dialect’s **color plane** (`COLOR` / `COLORAT` / colored `SET`), **queued `SOUND`/`BEEP`**, and Level II trap fixes (FOR same-var reclaim, SET/POINT OOB `?FC`). Same programs as `JMR-BASIC-FPGA-COMPUTER-1` — try `Basic_Code_Examples/level2_selftest.bas`, `Color_T.bas`, `Sound_T.bas`.
+**Related FPGA hardware.** The JMR BASIC Computer executes BASIC directly in hardware on the A100T M.2 plug, Digilent Nexys A7-100T, and Tang Console 138K. It shares BASIC listings with the simulators. Its RTL, board images, and installation instructions live in the [JMR BASIC Computer repository](https://github.com/jmrothberg/JMR-BASIC-FPGA-COMPUTER).
 
-The flagship demo is **SCOTTADV.BAS**, a ~580-line BASIC program that plays all 18 classic Scott Adams text adventure games from their original ScottFree `.dat` files.
-
-![Screen layout](https://img.shields.io/badge/display-64x16_text_%7C_128x48_graphics-green)
-
----
-
-## Two Versions of the Simulator
-
-| Version | Location | How to run |
-|---------|----------|------------|
-| **Python (desktop)** | `TRS80_Aug_10_26.py` | `pip install -r requirements.txt && python TRS80_Aug_10_26.py` |
-| **MicroPython (ESP32)** | [`microTRS-80/`](microTRS-80/) | Copy files to the board; see [board setup](microTRS-80/README.md) |
-| **JavaScript (browser)** | `web_TRS_80/index.html` | Open in any browser — no server needed |
-| **Live online demo** | `docs/index.html` | **[jmrothberg.github.io/TRS-80-Simulator](https://jmrothberg.github.io/TRS-80-Simulator/)** |
-
-Both versions run the same BASIC programs identically. The `docs/` folder is a copy of `web_TRS_80/index.html` that GitHub Pages serves — you can't serve `web_TRS_80/` directly from Pages, so the copy is necessary.
-
-> **Keep in sync:** After changing `web_TRS_80/index.html`, run `cp web_TRS_80/index.html docs/index.html` before committing so the live demo stays current.
-
-Type BASIC lines directly on the green screen (immediate mode) or paste a program into the input area and press **RUN**. The web version also has a **Help** button with tabbed reference covering commands, functions, graphics, and adventure game instructions.
+The desktop and browser editions include a debugger, sequential tape I/O, and JMR extensions for color and sound. The Xteink readers ship with 61 editable BASIC programs and 18 Scott Adams adventures. For a first adventure, enter `ADVENTURE ADV01.DAT` on either reader. [Reader program and SD guide](einkTRS-80/README.md#programs-and-saves)
 
 ---
+
+## Desktop and browser controls
+
+Type numbered BASIC lines at the green-screen prompt, or paste a listing into the editor and press **Run**. The browser’s **Help** button opens the command, graphics, and adventure references.
 
 ## Tape I/O — Loading Data Files
 
-Both simulators support TRS-80 tape I/O for reading and writing sequential data. This is how programs like SCOTTADV.BAS load game data from `.dat` files.
+The desktop and browser simulators support TRS-80 tape I/O for reading and writing sequential data. This is how programs like SCOTTADV.BAS load game data from `.dat` files.
 
 ### BASIC tape commands
 
@@ -76,7 +63,7 @@ Load a tape file before (or when prompted), and the program reads each line sequ
 
 ## SCOTTADV.BAS — Scott Adams Adventure Interpreter
 
-The crown jewel of this project: a complete Scott Adams adventure engine written in TRS-80 BASIC (~580 lines). It reads the standard ScottFree `.dat` format via tape I/O and plays all 18 classic text adventures.
+The desktop and browser editions load ScottFree `.dat` files through BASIC tape I/O. On the Xteink readers, the bundled driver opens the selected adventure directly from microSD.
 
 ### How to play
 
@@ -141,9 +128,11 @@ The interpreter reads the standard ScottFree ASCII `.dat` format. Additional `.d
 
 | File / Folder | Purpose |
 |---------------|---------|
-| `TRS80_July_27_26.py` | **Python simulator** — interpreter, Tkinter UI, screen, debugger (~4,300 lines) |
+| `TRS80_Aug_10_26.py` | **Python simulator** — interpreter, Tkinter UI, screen, and debugger |
+| `microTRS-80/` | CrowPanel MicroPython port and the interpreter used by the Xteink firmware |
+| `einkTRS-80/` | X4 Classic and X4 Pro firmware, touch and button controls, and microSD program library |
 | `web_TRS_80/` | **JavaScript simulator** — same BASIC interpreter in the browser (`index.html`) |
-| `docs/` | Copy of `web_TRS_80/index.html` for **[GitHub Pages](https://jmrothberg.github.io/TRS-80-Simulator/)** |
+| `docs/` | Hosted browser edition for [GitHub Pages](https://jmrothberg.github.io/TRS-80-Simulator/). Apply browser updates here as well and preserve the deployment-relative asset paths. |
 | `Scott_Adams_Basic_version/` | **SCOTTADV.BAS** adventure interpreter + 18 `.dat` game data files |
 | `Basic_Code_Examples/` | Sample `.bas` programs: games, tests, demos |
 | `TRS80LLMSupport.py` | Optional AI companion window (Claude API, Ollama, HuggingFace) |
@@ -160,7 +149,7 @@ The `Basic_Code_Examples/` directory contains sample games and tests. These were
 
 | File | Description |
 |------|-------------|
-| `Invaders_V.bas` / `Invaders_VI.bas` | Space Invaders variants |
+| `Invaders_V.bas` / `Invaders_full.bas` | Space Invaders variants |
 | `asteroid.bas` | Space shooter |
 | `Snake.bas` / `snake_simple.bas` | Snake games |
 | `breakout_II.bas` | Breakout clone |
@@ -202,7 +191,7 @@ See `TRS80_BASIC_REFERENCE.md` for the full language reference.
 
 ---
 
-## Keyboard Shortcuts
+## Desktop keyboard shortcuts
 
 | Key | Action |
 |-----|--------|
@@ -294,7 +283,7 @@ pyinstaller --onefile --console \
     --exclude-module tqdm --exclude-module sympy \
     --exclude-module PIL --exclude-module cv2 \
     --name TRS80 \
-    TRS80_July_27_26.py
+    TRS80_Aug_10_26.py
 ```
 
 **macOS Gatekeeper fix** — required after every build:

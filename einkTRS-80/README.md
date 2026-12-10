@@ -2,6 +2,11 @@
 
 This firmware runs the project's Level II BASIC interpreter on the reader's ESP32-S3. The landscape screen displays a 64×16 text console and 128×48 BASIC graphics. Both models support Bluetooth LE HID keyboards and relative-pointer trackpads. The Pro also has a touch keyboard. It accepts text BASIC listings and program data. Binary Z80 programs and TRSDOS disk images require a different emulator. Sound commands execute silently.
 
+- **X4 Classic** boots to the BASIC prompt. Press **Back** for the program menu. [Classic firmware](firmware/trs80-x4-classic-firmware.zip)
+- **X4 Pro** boots to the **Programs** icon window when the card is mounted. Tap an icon to run a program or **BASIC** to type. [Pro firmware](firmware/trs80-x4-pro-firmware.zip)
+
+For the desktop, browser, CrowPanel, and related FPGA editions, see the [platform overview](../README.md#where-it-runs).
+
 ## Programs and saves
 
 Insert a writable FAT32 microSD card. The firmware installs 61 editable BASIC programs, 21 data files and the FPGA companion file `PATCH.BIN` in `/TRS80`. When a filename occurs in both collections, the reader ships one copy based on the newer FPGA listing. On upgrade, it replaces matching stock copies and preserves personal edits and saves. The reader runs text BASIC. Listings that use FPGA-specific machine code or peripherals can require adaptation.
@@ -43,7 +48,7 @@ Loading Snake or PAC_CS selects W/A/S/D. Invaders, Breakout and Falling Star use
 
 ## Display and build
 
-Display updates run on a separate core. The interpreter submits the latest changed frame at most once every 135 ms (about 7 updates/s). The reader probes its panel at boot. UC8279 revisions 0x02 and 0x68 use the Macintosh port's differential window, 20 MHz SPI and tuned DU refresh. Revision 0x02 has a full refresh at startup and no periodic full-screen cleanup. Revision 0x68 follows the Macintosh maintenance cadence. Other panels use the driver's default refresh settings. On the tested X4 Classic, the hardware probe identified UC8279 revision 0x02, the driver completed the initial refresh, and a BASIC program saved to microSD loaded and ran after a restart. The 135 ms interval is the firmware target. Physical frame rate and ghosting have not been measured on this unit.
+Display updates run on a separate core. The interpreter submits the latest changed frame at most once every 135 ms (about 7 updates/s). The reader probes its panel at boot. UC8279 revisions 0x02 and 0x68 use the Macintosh port's differential window, 20 MHz SPI and tuned DU refresh. Revision 0x02 has a full refresh at startup and no periodic full-screen cleanup. Revision 0x68 follows the Macintosh maintenance cadence. Other panels use the driver's default refresh settings. Both tested readers identified their panel as UC8279 revision 0x02 at boot, mounted the microSD card, and completed the first refresh with fast mode enabled. On the Classic, a BASIC program saved to the card also loaded and ran after a restart. The 135 ms interval is a firmware target. Physical frame rate and ghosting are unmeasured.
 
 Download the [X4 Classic firmware](firmware/trs80-x4-classic-firmware.zip) or [X4 Pro firmware](firmware/trs80-x4-pro-firmware.zip). To build from source, run the following in this directory with Git, Make, Python 3 and PlatformIO installed.
 
