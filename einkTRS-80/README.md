@@ -6,7 +6,7 @@ This firmware runs the project's Level II BASIC interpreter on the reader's ESP3
 
 Insert a writable FAT32 microSD card. The firmware installs 61 editable BASIC programs, 21 data files and the FPGA companion file `PATCH.BIN` in `/TRS80`. When a filename occurs in both collections, the reader ships one copy based on the newer FPGA listing. On upgrade, it replaces matching stock copies and preserves personal edits and saves. The reader runs text BASIC. Listings that use FPGA-specific machine code or peripherals can require adaptation.
 
-At an empty prompt, choose **Menu → Load program** and select a filename. On the Classic, choose **Menu → Run** to start it. On the Pro, press **Enter** to load the selected listing and then enter **RUN**. Loading replaces the BASIC program in memory. Save edits first. Type `DIR` to list filenames. Press **Enter** to continue or **Esc** to stop. The BASIC prompt appears below the last filenames displayed, so you can read their spelling while typing. The Classic’s **Confirm** and **Back** buttons work as Enter and Esc. On the Pro you can also tap to advance.
+On the Pro, tap a program icon to load and run it. On the Classic, choose **Menu → Load program** at an empty prompt, select a filename, then choose **Menu → Run**. Loading replaces the BASIC program in memory. Save edits first. Type `DIR` to list filenames. Press **Enter** to continue or **Esc** to stop. The BASIC prompt appears below the last filenames displayed, so you can read their spelling while typing. The Classic’s **Confirm** and **Back** buttons work as Enter and Esc. On the Pro you can also tap to advance.
 
 Use `LIST 1010` to display one program line or `LIST 1000-1050` for a range. `LIST 1010-` starts at that number and `LIST -1010` ends there. Plain `LIST` scrolls the program. `LIST -` pauses between screens with the same Enter and Esc controls as `DIR`.
 
@@ -35,7 +35,9 @@ The Classic opens to the BASIC console with the on-screen keyboard hidden. **Bac
 
 ## X4 Pro touch controls
 
-**Menu → Keyboard** opens the typing keyboard. **Symbols** gives access to quotes, parentheses, arithmetic operators, and other punctuation. **Menu → Joystick** puts directions and Fire under the console. Holding a direction repeats the game's movement key. The pad feeds both `INKEY$` and `PEEK(14400)`.
+The Pro starts in **Programs**, a Finder-style icon window for every `.BAS` file in `/TRS80`, including programs you save yourself. Tap **Next** or **Prev** to browse, tap an icon to run it, or tap **BASIC** for the prompt. The Scott Adams icon opens the adventure data picker. At an empty BASIC prompt, tap **Programs** to reopen the window and rescan the card.
+
+Tap **Menu** at the top right for **Bluetooth** device selection and pairing or **Touch keypad**. The keypad opens along the bottom. Choose **Menu → Hide keypad** to put it away. **Symbols** gives access to quotes, parentheses, arithmetic operators, and other punctuation. **Menu → Joystick** puts directions and Fire under the console. Holding a direction repeats the game's movement key. The pad feeds both `INKEY$` and `PEEK(14400)`.
 
 Loading Snake or PAC_CS selects W/A/S/D. Invaders, Breakout and Falling Star use A/S for left/right. Asteroid uses Z/X for rotation, Up for thrust and Fire for space. **Menu → Keys** cycles the mapping manually. **Menu → Break** interrupts a running program, including one waiting for input. A USB serial terminal at 115200 also accepts BASIC commands.
 

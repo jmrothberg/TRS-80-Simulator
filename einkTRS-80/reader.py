@@ -8,7 +8,7 @@ PROFILES = (("WASD", "WSAD "), ("A/S", "WSAS "), ("ASTEROID", "/ ZX "))
 
 def filename(raw, write=False):
     name = raw.strip().strip('"')
-    if not name or len(name) > 96 or name[0] == "." or name[-1] in ". " or any(
+    if not name or len(name.encode()) > 255 or name[0] == "." or name[-1] in ". " or any(
             ord(c) < 32 or c in '/\\:*?"<>|' for c in name):
         raise ValueError("invalid SD filename")
     if name.lower().endswith((".tmp", ".bak")):
@@ -79,7 +79,7 @@ def remove_sd(name):
 class Controls:
     def __init__(self, classic=False):
         self.classic = classic
-        self.mode = "joystick" if classic else "keyboard"
+        self.mode = "joystick" if classic else "console"
         self.bt = None
         self.bt_at = 0
         self.menu = False
@@ -93,6 +93,8 @@ class Controls:
         self.keys = []
         self.break_pending = False
         self.library = None
+        self.programs = None
+        self.program_page = 0
         self.in_listing = False
         self.mask_until_release = 0
         self.adventures = False
@@ -108,9 +110,28 @@ class Controls:
             end = left + width * (i + 1) // len(labels)
             self.boxes.append((x, y, end-x, height, label, action))
 
+    def open_programs(self):
+        self.programs = sorted((name for name in list_sd() if name.lower().endswith(".bas")), key=str.lower)
+        self.program_page = 0
+        self.library = None
+        self.menu = False
+        self.layout()
+
     def layout(self):
-        self.boxes = [(650, 0, 150, 40, "MENU", "menu")]
-        if self.mode == "keyboard":
+        self.boxes = [(650, 0, 150, 40, "MENU" if self.classic else "Menu  v", "menu")]
+        if not self.classic and self.can_load and self.programs is None:
+            self.boxes.append((350, 0, 144, 40, "Programs", "programs"))
+        if self.programs is not None:
+            start = self.program_page * 12
+            for i, name in enumerate(self.programs[start:start+12]):
+                self.boxes.append((16 + i%4*192, 87 + i//4*107, 192, 107,
+                                   name[:-4], "launch:" + name))
+            if start:
+                self.boxes.append((16, 418, 130, 48, "< Prev", "program_prev"))
+            if start+12 < len(self.programs):
+                self.boxes.append((654, 418, 130, 48, "Next >", "program_next"))
+            self.boxes.append((328, 418, 144, 48, "BASIC", "console"))
+        elif self.mode == "keyboard":
             rows = (("!@#$%^&*()", "QWERTYUIOP", 'ASDFGHJKL"', "ZXCVBNM<>?") if self.shift
                     else ("1234567890", "QWERTYUIOP", "ASDFGHJKL:", "ZXCVBNM,.="))
             for i, row in enumerate(rows):
@@ -121,17 +142,20 @@ class Controls:
             else:
                 self.row(444, 36, ("SYMBOLS", "SPACE", "DELETE", "ENTER"),
                          ("shift", " ", "\b", "\r"))
-        elif not self.classic:
+        elif not self.classic and self.mode == "joystick":
             keys = PROFILES[self.profile][1]
             self.row(300, 90, ("UP", "FIRE"), (keys[0], keys[4]))
             self.row(390, 90, ("LEFT", "DOWN", "RIGHT"), (keys[2], keys[1], keys[3]))
         if self.menu:
             items = [("Bluetooth", "bluetooth")]
             if not self.classic:
-                items += [("Keyboard", "keyboard"), ("Joystick", "joystick")]
-            items += [("Keys: " + PROFILES[self.profile][0], "profile"), ("Break", "break")]
-            if self.can_load:
-                items += [("Load program", "library"), ("Scott Adams", "scott"), ("Run", "run")]
+                items += [(("Hide keypad" if self.mode == "keyboard" and self.programs is None else "Touch keypad"), "keyboard"), ("Joystick", "joystick")]
+            if self.programs is not None:
+                items = [("Bluetooth", "bluetooth"), ("Touch keypad", "keyboard"), ("BASIC console", "console")]
+            else:
+                items += [("Keys: " + PROFILES[self.profile][0], "profile"), ("Break", "break")]
+            if self.can_load and self.programs is None:
+                items += [(("Load program" if self.classic else "Programs"), ("library" if self.classic else "programs")), ("Scott Adams", "scott"), ("Run", "run")]
             for i, (label, action) in enumerate(items):
                 self.boxes.append((548, 40+i*46, 252, 46, label, action))
         if self.library is not None:
@@ -141,11 +165,13 @@ class Controls:
             self.row(424, 56, ("PREVIOUS", "CLOSE", "NEXT"), ("prev", "close", "next"))
         if self.bt is not None:
             status, selected = self.bt
-            self.boxes = [(0, 40, 800, 60, status[:63], "status"),
-                          (0, 100, 800, 60, ("Pair " + selected) if selected else "Scan for devices", "bt_pair"),
-                          (0, 160, 800, 60, "Next device", "bt_next"),
-                          (0, 220, 800, 60, "Scan again", "bt_scan"),
-                          (0, 280, 800, 60, "Done", "bt_done")]
+            left = 0 if self.classic else 264
+            width = 800-left
+            limit = (width-16)//12
+            entries = [(status, "status"), ("Pair " + selected if selected else "Scan for devices", "bt_pair"),
+                       ("Next device", "bt_next"), ("Scan again", "bt_scan"), ("Done", "bt_done")]
+            self.boxes = [(left, 40+60*i, width, 60, text[:limit], action)
+                          for i, (text, action) in enumerate(entries)]
         self.redraw = True
         self.nav_dirty = True
 
@@ -235,7 +261,7 @@ class Controls:
                 if bx <= x < bx+w and by <= y < by+h:
                     action = key
                     break
-        if self.held and (self.mode == "keyboard" or self.library is not None) and x >= 0:
+        if self.held and (self.mode == "keyboard" or self.library is not None or self.programs is not None) and x >= 0:
             return
         if action == self.held:
             if (self.mode == "joystick" and len(action) == 1 and
@@ -246,6 +272,13 @@ class Controls:
         # A menu opened beneath a held finger waits for release.
         if self.held in ("menu", "keyboard", "joystick", "profile", "break", "outside", "library", "prev", "next", "close") and x >= 0:
             return
+        if self.menu and not self.classic and self.bt is None and y >= 40:
+            # A tap outside the pull-down dismisses it without activating an icon or a key below.
+            if not any(b[0] == 548 and b[1] <= y < b[1]+b[3] and x >= 548 for b in self.boxes):
+                self.menu = False
+                self.held = "outside"
+                self.layout()
+                return
         self.held = action
         if not action:
             return
@@ -256,11 +289,31 @@ class Controls:
             elif action in ("bt_pair", "bt_next", "bt_scan"):
                 self.bt = board.bluetooth({"bt_pair": 3, "bt_next": 2, "bt_scan": 4}[action])
             self.held = "outside"
+        elif action == "programs":
+            self.held = "outside"
+            self.open_programs()
+            return
+        elif action in ("program_next", "program_prev"):
+            self.program_page += 1 if action == "program_next" else -1
+            self.held = "outside"
+        elif action.startswith("launch:"):
+            name = action[7:]
+            self.programs = None
+            if name.lower() == "scottadv.bas":
+                self.open_library(True)
+            else:
+                self.keys.extend('RUNFILE "' + name + '"\r')
+            self.held = "outside"
+        elif action == "console":
+            self.menu = False
+            self.programs = None
+            self.held = "outside"
         elif action == "bluetooth":
             self.menu = False
             self.bt = board.bluetooth(1)
             self.held = "outside"
         elif action == "run":
+            self.programs = None
             self.keys.extend("RUN\r")
             self.menu = False
             self.held = "outside"
@@ -280,29 +333,23 @@ class Controls:
                     self.mode = "keyboard"
             self.held = "outside"
         elif action in ("library", "scott"):
-            self.menu = False
-            self.layout()
-            self.page = 0
-            self.adventures = action == "scott"
-            if self.adventures:
-                # Other stock .DAT files are scenarios for unrelated programs or saves.
-                others = ("cave.dat", "midway.dat", "l2test.dat", "save.dat")
-                self.library = [n for n in list_sd() if n.lower().endswith(".dat") and n.lower() not in others]
-            else:
-                self.library = [n for n in list_sd() if n.lower().endswith(".bas")]
+            self.open_library(action == "scott")
+            self.held = "outside"
         elif self.menu and x >= 0 and action not in ("menu", "keyboard", "joystick", "profile", "break"):
             self.menu = False
             self.held = "outside"
         elif action == "menu":
             self.menu = not self.menu
         elif action in ("keyboard", "joystick"):
-            self.mode, self.menu = action, False
+            hide = action == "keyboard" and self.mode == "keyboard" and self.programs is None
+            self.mode = "console" if hide else action
+            self.programs, self.menu = None, False
         elif action == "break":
             self.break_pending, self.menu = True, False
             self.keys = []
         elif action == "profile":
             self.profile = (self.profile + 1) % len(PROFILES)
-            self.mode, self.menu = "joystick", False
+            self.mode, self.menu, self.programs = "joystick", False, None
         elif action == "shift":
             self.shift = not self.shift
         elif len(action) == 1:
@@ -312,6 +359,18 @@ class Controls:
         else:
             return
         self.layout()
+
+
+    def open_library(self, adventures):
+        self.menu = False
+        self.programs = None
+        self.page = 0
+        self.adventures = adventures
+        if adventures:
+            others = ("cave.dat", "midway.dat", "l2test.dat", "save.dat")
+            self.library = [n for n in list_sd() if n.lower().endswith(".dat") and n.lower() not in others]
+        else:
+            self.library = [n for n in list_sd() if n.lower().endswith(".bas")]
 
 
 class ReaderBasic(Basic):
@@ -374,11 +433,18 @@ class ReaderBasic(Basic):
             raise KeyboardInterrupt
         if (self.draw_pending or self.dirty or self.controls.redraw) and board.elapsed(now, self.paint_at) >= 135:
             self.paint_at = now
-            text = "".join("".join(row) for row in self.screen)
-            board.console(text, self.pixels, -1 if self.running or self.controls.in_listing else self.cursor)
+            programs = self.controls.programs
+            if programs is not None and not self.controls.in_listing:
+                board.desktop(self.controls.program_page + 1, len(programs))
+            else:
+                text = "".join("".join(row) for row in self.screen)
+                board.console(text, self.pixels, -1 if self.running or self.controls.in_listing else self.cursor)
             if not self.controls.in_listing:
                 for x, y, w, h, label, action in self.controls.boxes:
-                    board.button(x, y, w, h, label, action == self.controls.focus)
+                    if action.startswith("launch:"):
+                        board.icon(x, y, w, h, label)
+                    else:
+                        board.button(x, y, w, h, label, action == self.controls.focus)
             board.present()
             self.draw_pending = self.dirty = self.controls.redraw = False
 
@@ -430,6 +496,10 @@ class ReaderBasic(Basic):
             super().list_lines(spec)
 
     def command(self, line):
+        if line.strip().upper().startswith("RUNFILE "):
+            self.load_program(filename(line.strip()[8:]))
+            self.run()
+            return
         if line.strip().upper() == "DIR":
             return self.show_listing(list_sd() or ["(empty)"])
         if line.strip().upper().startswith("ADVENTURE "):
@@ -471,19 +541,26 @@ class ReaderBasic(Basic):
         self.emit(prompt)
         line = []
         while True:
-            self.controls.can_load = not line and not self.running and not prompt
+            can_load = not line and not self.running and not prompt
+            if can_load != self.controls.can_load:
+                self.controls.can_load = can_load
+                self.controls.layout()
             ch = self.poll_key()
             if not ch:
                 board.idle()
             elif ch in "\r\n":
                 self.emit("\n")
                 self.controls.can_load = False
+                self.controls.layout()
                 return "".join(line)
             elif ch in "\b\x7f":
                 if line:
                     line.pop()
                     self.emit("\b \b")
             elif ord(ch) >= 32:
+                if self.controls.programs is not None:
+                    self.controls.programs = None
+                    self.controls.layout()
                 ch = ch.upper()
                 self.emit(ch)
                 line.append(ch)
@@ -499,7 +576,10 @@ class ReaderBasic(Basic):
 def start():
     machine = ReaderBasic()
     machine.emit("TRS-80 LEVEL II BASIC\n")
-    machine.emit("SD library: /TRS80\n" if board.card() else "SD unavailable. Check card and type DIR.\n")
+    mounted = board.card()
+    machine.emit("SD library: /TRS80\n" if mounted else "SD unavailable. Check card and type DIR.\n")
+    if mounted and not machine.controls.classic:
+        machine.controls.open_programs()
     show_prompt(machine, True)
     while True:
         try:

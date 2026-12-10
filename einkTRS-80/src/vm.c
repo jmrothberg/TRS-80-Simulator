@@ -28,6 +28,15 @@ static mp_obj_t console(mp_obj_t text,mp_obj_t pixels,mp_obj_t cur) {
     reader_console(s,n,buf.buf,mp_obj_get_int(cur));
     return mp_const_none;
 }
+static mp_obj_t desktop(mp_obj_t page,mp_obj_t total) {
+    reader_desktop(mp_obj_get_int(page),mp_obj_get_int(total));
+    return mp_const_none;
+}
+static mp_obj_t icon(size_t n,const mp_obj_t *a) {
+    reader_icon(mp_obj_get_int(a[0]),mp_obj_get_int(a[1]),mp_obj_get_int(a[2]),
+                mp_obj_get_int(a[3]),mp_obj_str_get_str(a[4]));
+    return mp_const_none;
+}
 static mp_obj_t button(size_t n,const mp_obj_t *a) {
     reader_button(mp_obj_get_int(a[0]),mp_obj_get_int(a[1]),mp_obj_get_int(a[2]),
                   mp_obj_get_int(a[3]),mp_obj_str_get_str(a[4]),mp_obj_is_true(a[5]));
@@ -87,6 +96,8 @@ static mp_obj_t seed(void) {return mp_const_none;}
 FN0(ticks); FN2(elapsed); FN0(idle); FN0(rx); FN1(tx); FN0(touch);
 static MP_DEFINE_CONST_FUN_OBJ_3(console_obj,console);
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(button_obj,6,6,button);
+FN2(desktop);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(icon_obj,5,5,icon);
 FN0(present); FN0(card); FN1(exists); FN1(remove_file); FN1(read_file); FN2(write_file);
 FN0(classic); FN1(bluetooth); FN0(files); FN0(rand_unit); FN2(randint); FN0(seed);
 
@@ -107,6 +118,7 @@ void reader_start_vm(void *heap,size_t size,const char *basic,const char *board)
     BIND("ticks_ms",ticks); BIND("elapsed",elapsed); BIND("idle",idle);
     BIND("classic",classic); BIND("bluetooth",bluetooth);
     BIND("rx",rx); BIND("tx",tx); BIND("touch",touch); BIND("console",console);
+    BIND("desktop",desktop); BIND("icon",icon);
     BIND("button",button); BIND("present",present); BIND("card",card); BIND("exists",exists);
     BIND("read",read_file); BIND("write",write_file); BIND("remove",remove_file); BIND("files",files);
     enter_module("basic"); mp_embed_exec_str(basic);

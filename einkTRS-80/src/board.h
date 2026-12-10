@@ -14,6 +14,8 @@ void reader_bluetooth(int action,char *status,char *selection);
 void reader_tx(const char *p, size_t n);
 int reader_touch(void);
 void reader_console(const char *text, size_t length, const uint8_t *pixels, int cursor);
+void reader_desktop(int page,int total);
+void reader_icon(int x,int y,int w,int h,const char *name);
 void reader_button(int x,int y,int w,int h,const char *label,bool selected);
 void reader_present(void);
 bool reader_card(void);

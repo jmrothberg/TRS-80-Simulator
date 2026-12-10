@@ -9,6 +9,7 @@
 #include "board.h"
 #include "bluetooth.h"
 #include "assets.h"
+#include "program_icons.h"
 
 static EInkDisplay display(-1,-1,-1,-1,-1,-1);
 static InputManager input;
@@ -97,6 +98,53 @@ void reader_console(const char *s,size_t length,const uint8_t *pixels,int cursor
     }
     if(cursor>=0 && cursor<1024) rect(16+cursor%64*12,56+cursor/64*16,10,2);
 }
+void reader_desktop(int page,int count) {
+    memset(work,255,frameBytes);
+    label(16,12,"TRS-80  /  LEVEL II BASIC");
+    rect(0,39,800,1);
+    // Classic Macintosh window stripes, inset border and two-pixel drop shadow.
+    rect(12,48,779,430);
+    rect(9,45,780,430);
+    rect(11,47,776,426,false);
+    for(int y=54;y<78;y+=4) rect(19,y,760,1);
+    char title[48];
+    snprintf(title,sizeof(title),"Programs  %d / %d",page,max(1,(count+11)/12));
+    int width=int(strlen(title))*12+20;
+    rect((800-width)/2,50,width,30,false);
+    label((800-width)/2+10,58,title);
+    rect(11,84,776,1);
+    if(!count) label(196,214,"No BASIC programs in /TRS80");
+}
+
+void reader_icon(int x,int y,int w,int h,const char *name) {
+    using namespace program_icons;
+    Kind k=kind(name);
+    int left=x+(w-48)/2, top=y+6;
+    for(int r=0;r<16;++r)
+        for(int c=0;c<16;++c)
+            if(pixels[k][r]&(0x8000u>>c)) rect(left+c*3,top+r*3,3,3);
+    if(k==Document) {
+        char initials[3]={};
+        for(int i=0;i<2 && name[i];++i) initials[i]=toupper((unsigned char)name[i]);
+        label(left+12,top+20,initials);
+    }
+    // All shipped stems fit on two lines. Longer personal names elide the middle.
+    char caption[31]={};
+    if(strlen(name) < sizeof(caption)) strlcpy(caption,name,sizeof(caption));
+    else snprintf(caption,sizeof(caption),"%.14s..%.14s",name,name+strlen(name)-14);
+    size_t len=strlen(caption), split=min(len,size_t(15));
+    if(len>15) {
+        // Prefer a word boundary when both caption lines can still fit.
+        for(size_t i=split;i>0 && len-i<=15;--i) {
+            if(caption[i-1]=='_' || caption[i-1]==' ') {split=i;break;}
+        }
+    }
+    char first[16]={};
+    memcpy(first,caption,split);
+    label(x+(w-int(split)*12)/2,y+h-46,first);
+    if(len>split) label(x+(w-int(len-split)*12)/2,y+h-26,caption+split);
+}
+
 void reader_button(int x,int y,int w,int h,const char *s,bool selected) {
     rect(x,y,w,h,false);
     rect(x,y,w,1); rect(x,y,1,h); rect(x+w-1,y,1,h); rect(x,y+h-1,w,1);

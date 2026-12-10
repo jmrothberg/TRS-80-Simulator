@@ -25,6 +25,8 @@ class ControlsTest(unittest.TestCase):
         self.ui.sample(-1, -1, 1010)
 
     def test_keyboard_menu_and_held_joystick(self):
+        self.tap("menu")
+        self.tap("keyboard")
         self.tap("A")
         self.tap("shift")
         for ch in '"()_':
@@ -67,6 +69,7 @@ class ControlsTest(unittest.TestCase):
         self.assertTrue(self.ui.menu)
 
     def test_library_pages(self):
+        self.ui = reader.Controls(classic=True)
         mock.files = lambda: ["GAME%02d.bas" % i for i in range(12)] + ["CAVE.DAT"]
         self.ui.can_load = True
         self.tap("menu")
@@ -74,7 +77,56 @@ class ControlsTest(unittest.TestCase):
         self.tap("next")
         self.tap("load:GAME10.bas")
         self.assertIsNone(self.ui.library)
-        self.assertEqual("".join(self.ui.keys), 'LOAD "GAME10.bas"')
+        self.assertEqual("".join(self.ui.keys), 'LOAD "GAME10.bas"\r')
+
+    def test_pro_program_icons_and_menu(self):
+        files = [p.name for p, _ in card_files()] + ["My new game.BAS"]
+        mock.files = lambda: files
+        self.ui.can_load = True
+        self.ui.open_programs()
+        seen = []
+        while True:
+            seen.extend(b[-1][7:] for b in self.ui.boxes if b[-1].startswith("launch:"))
+            if "program_next" not in [b[-1] for b in self.ui.boxes]:
+                break
+            self.tap("program_next")
+        self.assertEqual(seen, sorted((n for n in files if n.lower().endswith(".bas")), key=str.lower))
+        self.tap("program_prev")
+        self.tap("menu")
+        # An icon under an open menu may dismiss it but cannot launch a game.
+        self.tap(next(b[-1] for b in self.ui.boxes if b[-1].startswith("launch:")))
+        self.assertFalse(self.ui.keys)
+        self.assertFalse(self.ui.menu)
+        mock.bluetooth = lambda op: ("Choose device", "1/1 A8")
+        self.tap("menu")
+        self.tap("bluetooth")
+        self.tap("bt_next")
+        self.tap("bt_pair")
+        self.tap("bt_done")
+        self.assertIsNotNone(self.ui.programs)
+        self.tap("menu")
+        self.tap("keyboard")
+        self.assertIsNone(self.ui.programs)
+        self.tap("A")
+        self.assertEqual(self.ui.keys.pop(), "A")
+        self.tap("menu")
+        self.tap("keyboard")
+        self.assertEqual(self.ui.mode, "console")
+        self.tap("programs")
+        self.tap("launch:ADVENT.bas")
+        self.assertEqual("".join(self.ui.keys), 'RUNFILE "ADVENT.bas"\r')
+        self.assertIsNone(self.ui.programs)
+
+    def test_pro_icon_launch_runs_file(self):
+        mock.classic = lambda: False
+        mock.ticks_ms = lambda: 100
+        mock.read = lambda name: '10 PRINT "LAUNCHED"'
+        output = []
+        mock.tx = output.append
+        sys.modules["microtrs_hw"] = reader
+        machine = reader.ReaderBasic()
+        machine.command('RUNFILE "MY GAME.BAS"')
+        self.assertIn("LAUNCHED", output)
 
     def test_directory_enter_escape_and_retained_filenames(self):
         names = ["%02d.BAS" % i for i in range(38)]
