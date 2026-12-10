@@ -93,6 +93,7 @@ class Controls:
         self.keys = []
         self.break_pending = False
         self.library = None
+        self.adventures = False
         self.page = 0
         self.can_load = False
         self.redraw = True
@@ -128,7 +129,7 @@ class Controls:
                 items += [("Keyboard", "keyboard"), ("Joystick", "joystick")]
             items += [("Keys: " + PROFILES[self.profile][0], "profile"), ("Break", "break")]
             if self.can_load:
-                items += [("Load program", "library"), ("Run", "run")]
+                items += [("Load program", "library"), ("Scott Adams", "scott"), ("Run", "run")]
             for i, (label, action) in enumerate(items):
                 self.boxes.append((548, 40+i*46, 252, 46, label, action))
         if self.library is not None:
@@ -256,18 +257,25 @@ class Controls:
             elif action == "close":
                 self.library = None
             elif action.startswith("load:"):
-                self.keys.extend('LOAD "' + action[5:] + '"')
+                command = "ADVENTURE" if self.adventures else "LOAD"
+                self.keys.extend(command + ' "' + action[5:] + '"')
                 self.library = None
-                if self.classic:
+                if self.classic or self.adventures:
                     self.keys.append("\r")
                 else:
                     self.mode = "keyboard"
             self.held = "outside"
-        elif action == "library":
+        elif action in ("library", "scott"):
             self.menu = False
             self.layout()
             self.page = 0
-            self.library = [n for n in list_sd() if n.lower().endswith(".bas")]
+            self.adventures = action == "scott"
+            if self.adventures:
+                # Other stock .DAT files are scenarios for unrelated programs or saves.
+                others = ("cave.dat", "midway.dat", "l2test.dat", "save.dat")
+                self.library = [n for n in list_sd() if n.lower().endswith(".dat") and n.lower() not in others]
+            else:
+                self.library = [n for n in list_sd() if n.lower().endswith(".bas")]
         elif self.menu and x >= 0 and action not in ("menu", "keyboard", "joystick", "profile", "break"):
             self.menu = False
             self.held = "outside"
@@ -297,6 +305,7 @@ class ReaderBasic(Basic):
         Basic.__init__(self, output=board.tx, input_fn=self.get_line, hardware=self)
         self.controls = Controls(board.classic())
         self.editing = False
+        self.adventure_file = None
         self.sample_at = self.paint_at = board.ticks_ms()
         self.draw_pending = True
 
@@ -359,6 +368,17 @@ class ReaderBasic(Basic):
         return ""
 
     def command(self, line):
+        if line.strip().upper().startswith("ADVENTURE "):
+            name = filename(line.strip()[10:])
+            if not name.lower().endswith(".dat") or not board.exists(name):
+                raise ValueError("adventure data file not found")
+            self.load_program("SCOTTADV.BAS")
+            self.adventure_file = name
+            try:
+                self.run()
+            finally:
+                self.adventure_file = None
+            return
         # The BASIC console also gives USB users access to the reader's pairing menu.
         op = {"BTSCAN": 1, "BTNEXT": 2, "BTPAIR": 3, "BTSTATUS": 6, "BTDONE": 5}.get(line.strip().upper())
         if op is None:
@@ -373,6 +393,10 @@ class ReaderBasic(Basic):
         self.emit(" ".join(state).strip() + "\n")
 
     def get_line(self, prompt=""):
+        if self.adventure_file is not None:
+            name, self.adventure_file = self.adventure_file, None
+            self.emit(prompt + name + "\n")
+            return name
         self.editing = True
         try:
             return self.read_input(prompt)
@@ -403,8 +427,8 @@ class ReaderBasic(Basic):
     def load_program(self, name):
         super().load_program(name)
         stem = filename(name).lower().split(".")[0]
-        self.controls.profile = (1 if stem.startswith(("invaders", "breakout", "falling_star")) else
-                                 2 if stem == "asteroid" else 0)
+        self.controls.profile = (1 if stem.startswith(("invaders", "invad_cs", "breakout", "break_cs", "falling_star")) else
+                                 2 if stem in ("asteroid", "aster_cs") else 0)
         self.controls.layout()
 
 

@@ -311,6 +311,7 @@ class Basic:
                 self.poller.register(sys.stdin, select.POLLIN)
             except (AttributeError, OSError, TypeError):
                 self.poller = None
+        self.line_pc = {}
         self.reset()
 
     def reset(self, clear_fn=False):
@@ -756,7 +757,9 @@ class Basic:
         else:
             self.data = []
         self.code = []
+        self.line_pc = {}
         for number in sorted(self.program):
+            self.line_pc[number] = len(self.code)
             for statement in self.statements(self.program[number]):
                 self.code.append((number, statement))
                 if statement.upper().startswith('DATA '):
@@ -832,8 +835,8 @@ class Basic:
         return False
 
     def jump(self, number):
-        for i, (n, _) in enumerate(self.code):
-            if n == int(number): return i
+        index = self.line_pc.get(int(number))
+        if index is not None: return index
         raise ValueError('undefined line ' + printable(number))
 
     def _for_next(self, name):
@@ -985,7 +988,14 @@ class Basic:
                 raise ValueError('no input channel')
             value = source.readline()
             if not value: raise ValueError(missing)
-            self.set_var(name, value.rstrip('\r\n') if self.canon(name).endswith('$') else float(value))
+            record = value.rstrip('\r\n')
+            names = split_top(name, ',')
+            fields = [record] if len(names) == 1 else split_top(record, ',')
+            if len(names) != len(fields): raise ValueError('file field count')
+            for target, field in zip(names, fields):
+                if len(names) > 1 and field.startswith('"') and field.endswith('"'):
+                    field = field[1:-1].replace('""', '"')
+                self.set_var(target, field if self.canon(target.split('(')[0]).endswith('$') else float(field))
         elif word.startswith('PRINT#'):
             value = s.split(',', 1)[1].strip()
             if s.upper().startswith('PRINT#-1'):
@@ -993,7 +1003,10 @@ class Basic:
                 self.tape.write(printable(self.eval(value)) + '\n')
                 self.tape.flush()
             elif self.channel is not None and self.channel[0] == 'O':
-                self.channel[1].write(printable(self.eval(value)) + '\n')
+                items = [self.eval(part) for part in split_top(value, ',')]
+                fields = ['"' + item.replace('"', '""') + '"' if len(items)>1 and isinstance(item, str)
+                          else printable(item) for item in items]
+                self.channel[1].write(','.join(fields) + '\n')
             else: raise ValueError('no output channel')
         elif word == 'OPEN':
             from microtrs_hw import open_storage

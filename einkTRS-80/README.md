@@ -4,9 +4,11 @@ This firmware runs the project's Level II BASIC interpreter on the reader's ESP3
 
 ## Programs and saves
 
-Insert a writable FAT32 microSD card. On first use the firmware creates `/TRS80` and copies the project's 28 BASIC programs and 21 companion data files there. Existing files with the same names take precedence. After installation, the reader loads the card's editable copy. You can also extract the optional SD library ZIP onto a blank card, or add individual BASIC and data files to that directory yourself.
+Insert a writable FAT32 microSD card. The firmware installs 61 editable BASIC programs, 21 data files and the FPGA companion file `PATCH.BIN` in `/TRS80`. When a filename occurs in both collections, the reader ships one copy based on the newer FPGA listing. On upgrade, it replaces matching stock copies and preserves personal edits and saves. The reader runs text BASIC. Listings that use FPGA-specific machine code or peripherals can require adaptation.
 
-At an empty prompt, choose **Menu → Load program** and select a filename. On the Classic, choose **Menu → Run** to start it. On the Pro, press **Enter** to load the selected listing and then enter **RUN**. Loading replaces the BASIC program in memory. Save edits first. Type **DIR** for filenames, including data files. For the Scott Adams interpreter, enter `TAPE ADV01.DAT`, then `LOAD SCOTTADV` and `RUN`.
+At an empty prompt, choose **Menu → Load program** and select a filename. On the Classic, choose **Menu → Run** to start it. On the Pro, press **Enter** to load the selected listing and then enter **RUN**. Loading replaces the BASIC program in memory. Save edits first. Type `DIR` to see all filenames.
+
+For Scott Adams, choose **Menu → Scott Adams**, select a data file such as **ADV01.DAT** (Adventureland), and press **Confirm** on the Classic or tap the filename on the Pro. You can also type `ADVENTURE ADV01.DAT`. The reader opens `SCOTTADV.BAS` and the chosen data file from the card. Answer **N** to start or **Y** to restore. During play, `SAVE` and `RESTORE` use a single shared `/TRS80/SAVE.DAT` slot. Saving in another adventure replaces the previous save.
 
 To write a new program, enter each line below separately. After the `SAVED` message, the file is on the card. After a restart, enter `LOAD HELLO` and `RUN`.
 
@@ -48,10 +50,12 @@ python3 test_reader.py
 python3 package.py x4-classic
 ```
 
-Use `x4-pro` in both commands to build the Pro edition. Match the firmware ZIP to the model printed on the reader. The firmware ZIP and optional SD library ZIP are in `build/`. To install the firmware, extract the firmware ZIP, put the intended reader in USB download mode, and run the following from the extracted directory, substituting its serial port. The four flash addresses are supplied in `flash_args`.
+Use `x4-pro` in both commands to build the Pro edition. Match the firmware ZIP to the model printed on the reader. The firmware ZIP and [editable SD library ZIP](firmware/trs80-sd-library.zip) are generated in `build/`. Extract the SD library ZIP onto a blank card to install it manually. To install the firmware, extract the firmware ZIP, put the intended reader in USB download mode, and run the following from the extracted directory, substituting its serial port. The four flash addresses are supplied in `flash_args`.
 
 ```sh
 esptool --chip esp32s3 --port PORT write-flash @flash_args
 ```
 
 The build embeds the shared interpreter from `../microTRS-80/main.py` and font from `../microTRS-80/font5x8.py`. `reader.py` implements the menu, input and BASIC file adapter. `src/` connects MicroPython to the FreeInk display, touch and SD drivers. `vm/` configures the embedded MicroPython runtime. The setup script pins MicroPython and Ink-boy and applies the Macintosh port's quiet-refresh patch.
+
+`fpga_storage/` contains the imported JMR BASIC FPGA programs and data. Its Scott Adams driver includes host-tested action-chain and counter fixes. `catalog.py` selects the same files for the firmware and the SD download.

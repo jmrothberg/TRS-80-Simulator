@@ -5,6 +5,7 @@
 #include <InputManager.h>
 #include <SDCardManager.h>
 #include <XteinkDetect.h>
+#include <mbedtls/sha256.h>
 #include "board.h"
 #include "bluetooth.h"
 #include "assets.h"
@@ -141,17 +142,42 @@ static bool publish(const String &dest,const void *data,size_t n) {
     bool closed=f.close();
     return ok && closed && SdMan.replaceFile(tmp.c_str(),dest.c_str()) && SdMan.syncFilesystem();
 }
+// Upgrade a stock listing in place only if it still matches the previous release.
+static bool matchesPrevious(const String &dest,const unsigned char *digest,bool &matches) {
+    matches=false;
+    auto f=SdMan.open(dest.c_str());
+    if(!f) return false;
+    unsigned char buf[1024], hash[32];
+    mbedtls_sha256_context ctx;
+    mbedtls_sha256_init(&ctx);
+    int err=mbedtls_sha256_starts(&ctx,0), n=0;
+    while(!err && (n=f.read(buf,sizeof(buf)))>0)
+        err=mbedtls_sha256_update(&ctx,buf,n);
+    if(!err && n==0) err=mbedtls_sha256_finish(&ctx,hash);
+    mbedtls_sha256_free(&ctx);
+    if(err || n<0) return false;
+    matches=memcmp(hash,digest,sizeof(hash))==0;
+    return true;
+}
 bool reader_card() {
     if(sdInitialized) return true;
     if(!SdMan.begin() || !SdMan.ensureDirectoryExists("/TRS80")) return false;
-    String marker=path(".library-v1");
+    String marker=path(".library-v2");
     if(!SdMan.exists(marker.c_str())) {
+        size_t added=0, updated=0;
         for(const auto &s:seeds) {
             String dest=path(s.name);
             if(!SdMan.recoverWrittenFile(dest.c_str())) return false;
-            if(!SdMan.exists(dest.c_str()) && !publish(dest,s.data,s.len)) return false;
+            const bool exists=SdMan.exists(dest.c_str());
+            bool install=!exists;
+            if(!install && s.previous && !matchesPrevious(dest,s.previous,install)) return false;
+            if(install) {
+                if(!publish(dest,s.data,s.len)) return false;
+                if(exists) ++updated; else ++added;
+            }
         }
         if(!publish(marker,"1",1)) return false;
+        Serial.printf("TRS-80 SD library: %u added, %u updated\n",unsigned(added),unsigned(updated));
     }
     sdInitialized=true;
     return true;

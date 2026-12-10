@@ -1,5 +1,6 @@
 """Package a built application and the editable first-use card contents."""
 import argparse
+from catalog import card_files
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -23,7 +24,5 @@ with ZipFile(out / f"trs80-{target}-firmware.zip", "w", ZIP_DEFLATED) as bundle:
     bundle.write(root / "README.md", "README.md")
 
 with ZipFile(out / "trs80-sd-library.zip", "w", ZIP_DEFLATED) as card:
-    for folder in ("Basic_Code_Examples", "Scott_Adams_Basic_version"):
-        for path in sorted((root.parent / folder).rglob("*")):
-            if path.suffix.lower() in (".bas", ".dat"):
-                card.write(path, "TRS80/" + path.name)
+    for path, _ in card_files():
+        card.write(path, "TRS80/" + path.name)

@@ -12,6 +12,7 @@ mock = types.ModuleType("_reader")
 mock.elapsed = lambda now, then: now - then
 sys.modules["_reader"] = mock
 import reader
+from catalog import card_files
 
 
 class ControlsTest(unittest.TestCase):
@@ -75,11 +76,68 @@ class ControlsTest(unittest.TestCase):
         self.assertIsNone(self.ui.library)
         self.assertEqual("".join(self.ui.keys), 'LOAD "GAME10.bas"')
 
+    def test_adventure_picker(self):
+        self.ui.can_load = True
+        mock.files = lambda: ["adv01.dat", "CAVE.DAT", "SCOTTADV.bas", "SAVE.DAT"]
+        self.tap("menu")
+        self.tap("scott")
+        self.assertEqual(self.ui.library, ["adv01.dat"])
+        self.tap("load:adv01.dat")
+        self.assertEqual("".join(self.ui.keys), 'ADVENTURE "adv01.dat"\r')
+
+    def test_fpga_catalog_winners(self):
+        files = {p.name.lower(): p for p, _ in card_files()}
+        for source in (ROOT / "fpga_storage").iterdir():
+            self.assertEqual(files[source.name.lower()], source)
+        self.assertEqual(len(files), len(card_files()))
+
+    def test_scott_adams_data(self):
+        class AtCommandPrompt(Exception):
+            pass
+
+        sys.modules["microtrs_hw"] = reader
+        mock.classic = lambda: True
+        mock.ticks_ms = lambda: 100
+        mock.tx = lambda s: None
+        files = {p.name.lower(): p for p, _ in card_files()}
+        mock.exists = lambda n: n.lower() in files
+        adventures = sorted((ROOT.parent/"Scott_Adams_Basic_version/Game_Data").glob("*.dat"))
+        self.assertTrue(adventures)
+        for adventure in adventures:
+            with self.subTest(file=adventure.name):
+                saved = {}
+                def read(name):
+                    key = name.lower()
+                    return saved[key] if key in saved else files[key].read_text()
+                mock.read = read
+                mock.write = lambda n, text: saved.update({n.lower(): text})
+                machine = reader.ReaderBasic()
+                text = []
+                machine.emit = text.append
+                machine.refresh = lambda: None
+                machine.check_break = lambda: None
+                commands = ["N", "LOOK"]
+                if adventure.name.lower() == "adv01.dat":
+                    commands += ["SAVE", "RESTORE"]
+                def answer(prompt):
+                    if commands:
+                        return commands.pop(0)
+                    raise AtCommandPrompt()
+                machine.read_input = answer
+                with self.assertRaises(AtCommandPrompt):
+                    machine.command('ADVENTURE "' + adventure.name + '"')
+                output = "".join(text)
+                self.assertIn("ADVENTURE LOADED!", output)
+                self.assertIn("WHAT SHALL I DO", output)
+                if adventure.name.lower() == "adv01.dat":
+                    self.assertIn("forest", output)
+                    self.assertIn("GAME RESTORED", output)
+                    self.assertIn("save.dat", saved)
+
     def test_every_sample_loads(self):
         sys.modules["microtrs_hw"] = reader
         machine = basic.Basic(output=lambda s: None)
-        files = [p for name in ("Basic_Code_Examples", "Scott_Adams_Basic_version")
-                 for p in (ROOT.parent/name).rglob("*") if p.suffix.lower() == ".bas"]
+        files = [p for p, _ in card_files() if p.suffix.lower() == ".bas"]
         self.assertTrue(files)
         for p in files:
             with self.subTest(name=p.name):
