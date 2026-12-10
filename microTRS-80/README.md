@@ -1,5 +1,7 @@
 # microTRS-80 for ESP32
 
+For the Xteink reader, see the [X4 Classic and X4 Pro firmware and SD guide](../einkTRS-80/README.md). The following instructions cover the CrowPanel edition.
+
 The interpreter runs on the CrowPanel. The window on the computer is only a keyboard and a copy of the 64×16 panel. Close that window before a reset or a file copy. It owns `/dev/ttyUSB0`.
 
 Use `/usr/bin/python3`, not the `python3` inside the project `.venv`. If a command says permission denied, that terminal is not in group `dialout`. A normal desktop terminal is. Cursor's terminal is not.

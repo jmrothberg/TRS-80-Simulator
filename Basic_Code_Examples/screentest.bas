@@ -4,8 +4,3 @@
 40 NEXT Y
 50 NEXT X
 60 END
-
-
-
-    10|
-

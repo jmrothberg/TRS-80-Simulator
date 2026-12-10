@@ -1,5 +1,7 @@
 # TRS-80 Model I Level II BASIC Simulator
 
+[einkTRS-80](einkTRS-80/README.md) runs Level II BASIC on Xteink X4 Classic and Pro readers with a writable microSD program library.
+
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub_Pages-brightgreen)](https://jmrothberg.github.io/TRS-80-Simulator/)

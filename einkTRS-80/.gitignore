@@ -1,0 +1,5 @@
+.deps/
+.pio/
+build/
+__pycache__/
+vm/build-embed/
