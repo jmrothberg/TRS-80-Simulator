@@ -6,7 +6,7 @@ Run numbered TRS-80 BASIC programs on a desktop computer, Raspberry Pi, in a web
 
 **[▶ Play Super Star Trek](https://jmrothberg.github.io/TRS-80-Simulator/play/?game=startrek)**　·　**[▶ Play Midway Campaign](https://jmrothberg.github.io/TRS-80-Simulator/play/?game=midway)**
 
-Use the arrow keys to move, **Z** or **Space** for A, **X** for B, and **Enter** for Start. On a phone or tablet, use the on-screen controller. Each link starts the corresponding NES cartridge.
+Use the arrow keys to move, **A** and **B** for the matching controller buttons, and **Enter** for Start. **Z** or **Space** also presses A, and **X** also presses B. On a phone or tablet, use the on-screen controller. Each link starts the corresponding NES cartridge.
 
 ## Where it runs
 

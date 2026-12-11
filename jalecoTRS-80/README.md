@@ -4,7 +4,7 @@ The Jaleco’s game menu launches three NES cartridges from the SD card. Choose 
 
 **[▶ Play Super Star Trek](https://jmrothberg.github.io/TRS-80-Simulator/play/?game=startrek)**　·　**[▶ Play Midway Campaign](https://jmrothberg.github.io/TRS-80-Simulator/play/?game=midway)**
 
-In the browser, use the arrow keys, **Z** or **Space** for A, **X** for B, and **Enter** for Start. Touch controls appear on phones and tablets.
+In the browser, use the arrow keys, **A** and **B** for the matching controller buttons, and **Enter** for Start. **Z** or **Space** also presses A, and **X** also presses B. Touch controls appear on phones and tablets.
 
 ## TRS80 BASIC
 

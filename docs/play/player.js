@@ -38,10 +38,15 @@ async function play() {
     held.set(source, name);
   }
   function keyboard(e, down) {
-    if (!Object.hasOwn(keys,e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (down && e.target.closest("a,button")) return;
+    const letter = e.key.toUpperCase();
+    const name = letter === "A" || letter === "B" ? letter : keys[e.code];
+    if (!down) {
+      if (held.delete(e.code)) e.preventDefault();
+      return;
+    }
+    if (!name || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("a,button")) return;
     e.preventDefault();
-    if (down) hold(e.code,keys[e.code]); else held.delete(e.code);
+    hold(e.code, name);
   }
   window.addEventListener("keydown", e => keyboard(e,true));
   window.addEventListener("keyup", e => keyboard(e,false));
