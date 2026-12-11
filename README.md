@@ -1,6 +1,12 @@
 # TRS-80 Model I Level II BASIC
 
-Run numbered TRS-80 BASIC programs on a desktop computer, Raspberry Pi, in a web browser, or on a standalone e-ink device. The editions share a 64×16 text screen and 128×48 BASIC graphics.
+Run numbered TRS-80 BASIC programs on a desktop computer, Raspberry Pi, in a web browser, or on a standalone e-ink device. These editions share a 64×16 text screen and 128×48 BASIC graphics. The project also builds three NES cartridges for the Jaleco Retro TV from shared BASIC listings.
+
+## Play the Jaleco NES games in your browser
+
+**[▶ Play Super Star Trek](https://jmrothberg.github.io/TRS-80-Simulator/play/?game=startrek)**　·　**[▶ Play Midway Campaign](https://jmrothberg.github.io/TRS-80-Simulator/play/?game=midway)**
+
+Use the arrow keys to move, **Z** or **Space** for A, **X** for B, and **Enter** for Start. On a phone or tablet, use the on-screen controller. Each link starts the corresponding NES cartridge.
 
 ## Where it runs
 
@@ -9,6 +15,7 @@ Run numbered TRS-80 BASIC programs on a desktop computer, Raspberry Pi, in a web
 - **Elecrow CrowPanel 5.79-inch e-paper (ESP32-S3)** — MicroPython runs BASIC on the panel. Type with a PS/2 keyboard or the USB serial console and save programs to microSD. [CrowPanel setup](microTRS-80/README.md)
 - **Xteink X4 Classic** — The reader boots to BASIC. Its physical buttons select programs and control games. A Bluetooth keyboard or USB terminal handles typing. [Classic firmware](einkTRS-80/firmware/trs80-x4-classic-firmware.zip) · [Controls](einkTRS-80/README.md#x4-classic-controls)
 - **Xteink X4 Pro** — Tap a program icon to run it. The top-right menu opens Bluetooth pairing or the bottom touch keypad. Both Xteink editions load and save editable programs in `/TRS80` on microSD. [Pro firmware](einkTRS-80/firmware/trs80-x4-pro-firmware.zip) · [Touch controls](einkTRS-80/README.md#x4-pro-touch-controls)
+- **Jaleco Retro TV (GV300-KY8)** — The Hello World cartridge opens a small BASIC editor with an on-screen keyboard. Super Star Trek and Midway Campaign run their shared listings with a bundled BASIC interpreter and D-pad controls. Hello World has run on the console. The current Star Trek build has been tested in Nestopia and awaits confirmation on the Jaleco. [Jaleco guide](jalecoTRS-80/README.md) · [How Star Trek works](jalecoTRS-80/startrek/startrek.md) · [Midway Campaign guide](jalecoTRS-80/midway/README.md)
 
 **Related FPGA hardware.** The JMR BASIC Computer executes BASIC directly in hardware on the A100T M.2 plug, Digilent Nexys A7-100T, and Tang Console 138K. It shares BASIC listings with the simulators. Its RTL, board images, and installation instructions live in the [JMR BASIC Computer repository](https://github.com/jmrothberg/JMR-BASIC-FPGA-COMPUTER).
 
@@ -131,6 +138,7 @@ The interpreter reads the standard ScottFree ASCII `.dat` format. Additional `.d
 | `TRS80_Aug_10_26.py` | **Python simulator** — interpreter, Tkinter UI, screen, and debugger |
 | `microTRS-80/` | CrowPanel MicroPython port and the interpreter used by the Xteink firmware |
 | `einkTRS-80/` | X4 Classic and X4 Pro firmware, touch and button controls, and microSD program library |
+| `jalecoTRS-80/` | Hello World BASIC editor, Super Star Trek, and Midway Campaign cartridges for the Jaleco Retro TV |
 | `web_TRS_80/` | **JavaScript simulator** — same BASIC interpreter in the browser (`index.html`) |
 | `docs/` | Hosted browser edition for [GitHub Pages](https://jmrothberg.github.io/TRS-80-Simulator/). Apply browser updates here as well and preserve the deployment-relative asset paths. |
 | `Scott_Adams_Basic_version/` | **SCOTTADV.BAS** adventure interpreter + 18 `.dat` game data files |

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101512">
+  <title>Jaleco games · TRS-80</title>
+  <link rel="icon" href="../apple-touch-icon.png">
+  <link rel="stylesheet" href="player.css">
+  <script defer src="vendor/jsnes.min.js"></script>
+  <script defer src="player.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>TRS-80 <span>Game Room</span></h1>
+    <nav aria-label="Choose a cartridge">
+      <a href="?game=startrek" data-game="startrek">Super Star Trek</a>
+      <a href="?game=midway" data-game="midway">Midway Campaign</a>
+    </nav>
+  </header>
+  <section class="console" aria-label="NES player">
+    <canvas width="256" height="240" tabindex="0" aria-label="Game screen">This player requires a browser with canvas support.</canvas>
+    <p id="status" role="status">Loading cartridge…</p>
+  </section>
+  <div class="controller" aria-label="On-screen controller">
+    <div class="dpad">
+      <button class="up" data-button="UP" aria-label="Up">▲</button>
+      <button class="left" data-button="LEFT" aria-label="Left">◀</button>
+      <button class="right" data-button="RIGHT" aria-label="Right">▶</button>
+      <button class="down" data-button="DOWN" aria-label="Down">▼</button>
+    </div>
+    <button class="start" data-button="START">Start</button>
+    <div class="action">
+      <button data-button="B" aria-label="B">B</button>
+      <button data-button="A" aria-label="A">A</button>
+    </div>
+  </div>
+  <footer>
+    <span class="keys">Arrows move · Z or Space = A · X = B · Enter = Start</span>
+    <a id="guide" href="https://github.com/jmrothberg/TRS-80-Simulator/tree/main/jalecoTRS-80">Game guide ↗</a>
+  </footer>
+</main>
+</body>
+</html>

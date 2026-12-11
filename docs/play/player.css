@@ -1,0 +1,32 @@
+:root {color-scheme:dark; font-family:"IBM Plex Mono",ui-monospace,monospace; background:#101512; color:#ecf3e9}
+* {box-sizing:border-box}
+body {margin:0}
+main {width:min(100% - 2rem,58rem); margin:auto; padding:1.3rem 0}
+header,footer {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.8rem}
+h1 {font-size:clamp(1.05rem,3vw,1.45rem); letter-spacing:-.04em; margin:0}
+h1 span {font-weight:400; color:#b2c2b2}
+nav {display:flex; flex-wrap:wrap; gap:.35rem}
+a {color:#beeeb1; text-underline-offset:.25em}
+nav a {text-decoration:none; font-size:.86rem; padding:.65rem .8rem; border:1px solid #414e42; border-radius:.35rem}
+nav a[aria-current="page"] {color:#152014; background:#c2eeb5; border-color:#c2eeb5}
+.console {position:relative; margin:1rem 0 .6rem; display:grid; place-items:center; background:#000; border:1px solid #414e42; border-radius:.5rem; overflow:hidden}
+canvas {display:block; width:min(100%,calc((100svh - 10rem) * 256 / 240)); height:auto; image-rendering:pixelated; background:#000}
+canvas:focus-visible {outline:-webkit-focus-ring-color auto 1px; outline-offset:-2px}
+#status {position:absolute; margin:1rem; text-align:center; color:#c2eeb5; background:#101512}
+footer {color:#b2c2b2; font-size:.83rem; line-height:1.5}
+.controller {display:none; align-items:center; justify-content:space-between; max-width:34rem; margin:0 auto 1rem; gap:.6rem; user-select:none}
+button {font:inherit; touch-action:none; color:#eaf4e9; background:#273229; border:1px solid #546354; border-radius:.4rem; min-width:44px; min-height:44px}
+button:active,button.pressed {color:#101512; background:#c2eeb5}
+.dpad {display:grid; grid-template:repeat(3,44px)/repeat(3,44px)}
+.up {grid-area:1/2}.left {grid-area:2/1}.right {grid-area:2/3}.down {grid-area:3/2}
+.action {display:flex; gap:.5rem}
+.action button {border-radius:50%; font-weight:bold; min-width:48px; min-height:48px}
+.start {padding:0 .6rem}
+@media (any-pointer:coarse),(max-width:650px) {
+  main {width:min(100% - 1rem,58rem); padding:.65rem 0}
+  .controller {display:flex}
+  .console {margin:.65rem 0}
+  canvas {width:min(100%,calc((100svh - 15rem) * 256 / 240)); min-width:min(100%,256px)}
+  .keys {display:none}
+  footer {justify-content:flex-end}
+}

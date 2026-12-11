@@ -1,0 +1,1 @@
+The player uses the unmodified browser bundle from [JSNES 3.1.0](https://www.npmjs.com/package/jsnes/v/3.1.0) by Ben Firshman and contributors. The bundle and [Apache 2.0 license](JSNES-LICENSE.txt) are hosted with the cartridges so playing a game requires only GitHub Pages.
