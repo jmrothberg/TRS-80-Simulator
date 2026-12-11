@@ -2,7 +2,7 @@
 
 const games = {
   midway: { title: "Midway Campaign", rom: "MIDWAY.NES", guide: "midway/README.md" },
-  startrek: { title: "Super Star Trek", rom: "STARTREK.NES", guide: "startrek/startrek.md" }
+  startrek: { title: "Super Star Trek", rom: "STARTREK.NES?v=nav-panel", guide: "startrek/startrek.md" }
 };
 const selection = new URLSearchParams(location.search).get("game");
 const gameId = Object.hasOwn(games, selection) ? selection : "midway";

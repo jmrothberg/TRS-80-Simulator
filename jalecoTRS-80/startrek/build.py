@@ -22,8 +22,11 @@ LAYOUT = {
     220: None, 221: None, 222: None, 223: None, 224: None, 225: None,
     226: None, 227: None,
     260: 'CLEAR',  # The runtime reserves all cartridge work RAM for BASIC.
-    2350: 'PRINT ".1 WARP = 1 SECTOR":X$="8":IF D(1)<0 THEN X$="0.2"',
-    2060: 'GOSUB 9760:PRINT "COMMAND";',
+    2060: 'GOSUB 9760',
+    2300: None, 4760: 'REM TORPEDO COURSE PICKER',
+    2355: 'PRINT X$',  # Hand BASIC's current warp limit to the keypad.
+    2360: 'INPUT W1:IF D(1)<0 AND W1>.2 THEN 2470',
+    4232: None, 4234: None, 4236: None,  # The controller draws the compass on demand.
     1460: None, 1470: 'PRINT "ENTERING ";G2$:GOTO 1500',
     1490: 'PRINT "ENTERING ";G2$',
     6770: 'PRINT "     1 2 3 4 5 6 7 8"', 6775: None,

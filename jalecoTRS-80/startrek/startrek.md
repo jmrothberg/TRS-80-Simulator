@@ -31,7 +31,7 @@ flowchart TD
 
 ## Follow one turn through the code
 
-1. **BASIC asks for a heading.** Choose **NAV**. Line 2300 prints `COURSE (1-8)` and line 2301 reads the answer into `C1`. BASIC line 2360 then asks for the warp factor. [Read the navigation routine](../../einkTRS-80/fpga_storage/STARTREK.bas#L117)
+1. **BASIC asks for a heading.** Choose **NAV**. In the shared listing, line 2300 prints `COURSE (1-8)`. The NES build shows the interactive compass at that point. Line 2301 reads the chosen heading into `C1`, and line 2360 reads the distance you enter on the warp keypad. [Read the navigation routine](../../einkTRS-80/fpga_storage/STARTREK.bas#L117)
 2. **C turns a button press into a number.** The `choose()` function recognizes the course prompt and opens `compass()` below the map. The nine compass cells come straight from BASIC lines 4232–4236. Move right from the center and press **A**. The C code sends the character `1`, the original game's heading for east. [Read the controller and screen code](ui.c)
 3. **Assembly hands the answer to BASIC.** The interpreter calls `read_key`, which returns the characters of the answer followed by Enter. BASIC can now read `1` as if you had typed it. When BASIC prints the result, `write_char` passes its output to C for display. [Read the interpreter connections](runtime.s) · [Read the NES controller and display routines](../console.s)
 
@@ -44,7 +44,7 @@ The build tools combine that prepared listing, the interpreter, and the NES code
 ## Bridge controls
 
 - **A** or **Start** begins the mission. Pick commands with the D-pad and **A**. On the number pad, **A** enters a digit, **B** erases, and **Start** submits. The decimal point allows fractional courses and warp factors. The comma separates a pair of coordinates.
-- **NAV** and **TOR** use the original compass. Move from the center toward a heading and press **A**, or press **B** for the number pad. After you confirm a NAV heading, **Course set** shows your choice. Enter how far to move at **WARP DISTANCE** (try `.1` for one sector) and press **Start**. The plot stays visible. A torpedo fires as soon as you confirm its heading.
+- **NAV** and **TOR** use the original compass. Move from the center toward a heading and press **A**, or press **B** for the number pad. Choose **NAV** with a sector map, long-range scan, or galactic record on screen. The compass opens beneath it. Confirm a heading with **A** and the warp keypad takes the compass’s place. Your heading and current warp limit appear beside the keypad. Enter a distance (try `.1` for one sector) and press **Start**. A torpedo fires as soon as you confirm its heading.
 - **SRS** shows the sector. The Enterprise is yellow, Klingons are red, stars are white, and starbases are cyan.
 - **LRS** shows a 3×3 scan. Read each three-digit result as Klingons, bases, and stars, in that order. A reading of `105` means one Klingon, zero bases, and five stars.
 - **COM → Galaxy record** recalls scanned quadrants. An ellipsis marks an unscanned quadrant. The computer can also show region names, report mission status, plot courses to Klingons and bases, and calculate a direction and distance between two positions.

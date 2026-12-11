@@ -16,7 +16,10 @@ extern void frame(void), draw_row(void), play(void), send_oam(void);
 extern byte pad(void);
 char answer[16];
 static char nav_course[sizeof answer];
-static byte previous;
+enum { NO_PLOT, SECTOR_PLOT, CHART_PLOT };
+static byte previous, page_plot, bridge_has_plot;
+static char warp_limit[4];
+static byte limit_len;
 static byte pages[ROWS][WIDTH], used, line_len, sector_line, record_line, mute_reply;
 static char line[120];
 #pragma bss-name (push, "MAPRAM")
@@ -189,8 +192,11 @@ static void add_row(const byte *s, byte n)
     if (!n && !used) return;
     if (used==ROWS) {
         show_text(); clear_controls(); caption(24,"A / START   Continue",128);
-        wait_accept(); used=0;
+        wait_accept(); used=page_plot=0;
     }
+    /* These headings mark the start of the map on this page of BASIC output. */
+    if(executing==6770) page_plot=SECTOR_PLOT;
+    else if(executing==4030 || executing==7552) page_plot=CHART_PLOT;
     memset(pages[used],0,WIDTH);
     memcpy(pages[used++],s,n);
 }
@@ -238,6 +244,12 @@ void __fastcall__ output(byte ch)
     if(executing>=9760 && executing<=9810) { capture_state(ch); return; }
     if (mute_reply) {
         if (ch==13) mute_reply=0;
+        return;
+    }
+    if(executing==2355) {
+        if(ch>=32 && limit_len<sizeof warp_limit-1) {
+            warp_limit[limit_len++]=ch; warp_limit[limit_len]=0;
+        }
         return;
     }
     if(ch==13) { finish_line(); return; }
@@ -294,8 +306,9 @@ static void number_pad(void)
 {
     if(prompt_line==2360) {
         blank();
-        put(1,"Course set:",128);
-        put(13,nav_course,0);
+        put(1,"Course",128);
+        put(8,nav_course,0);
+        put(23,"Max",0); put(27,warp_limit,128);
         flush(28);
     }
     caption(27,"A type   B erase   START send",0);
@@ -319,6 +332,7 @@ static void compass_row(byte row, byte selected)
 static void compass(void)
 {
     byte x=1,y=1,key,old=255,cell;
+    caption(21,prompt_line==2301?"NAV course":"Torpedo course",128);
     caption(26,"A select    B number pad",0);
     for (;;) {
         cell=y*3+x;
@@ -347,11 +361,21 @@ void choose(void)
 {
     byte pick;
     answer[0]=0;
+    /* INPUT adds "? " before calling us. The controller labels these prompts. */
+    if(prompt_line==2061 || prompt_line==2301 || prompt_line==2360 || prompt_line==4761) {
+        if(line[0]=='?' && (line_len==1 || (line_len==2 && line[1]==' '))) line_len=0;
+    }
     if(line_len) finish_line();
-    if(prompt_line==2301 || prompt_line==2360 || prompt_line==8172 || prompt_line==8201) show_plot(1);
-    else if(prompt_line==4371 || prompt_line==4761 || prompt_line==5562) show_plot(0);
-    else if(prompt_line==2061 && used<=4) show_plot(1);
-    else { caption(3,"",0); show_text(); }
+    if(prompt_line==2061) {
+        /* LRS and the galactic record are already captured in chart[]. */
+        if(page_plot==CHART_PLOT && chart_rows) used=0;
+        bridge_has_plot=(used<=4 || page_plot!=NO_PLOT);
+        if(used<=4) show_plot(1);
+        else { caption(3,"",0); show_text(); }
+    } else if(prompt_line==4371 || prompt_line==4761 || prompt_line==5562) show_plot(0);
+    else if(prompt_line==8172 || prompt_line==8201 || (prompt_line==2301 && !bridge_has_plot)) show_plot(1);
+    /* NAV retains the upper panel from the bridge through warp entry. */
+    else if(prompt_line!=2301 && prompt_line!=2360) { caption(3,"",0); show_text(); }
     clear_controls();
     switch (prompt_line) {
     case 2061:
@@ -363,7 +387,7 @@ void choose(void)
         pick=picker(commands,10,5,6,1); strcpy(answer,commands[pick]); break;
     case 2301: case 4761:
         compass();
-        if(prompt_line==2301) strcpy(nav_course,answer);
+        if(prompt_line==2301) { strcpy(nav_course,answer); limit_len=0; warp_limit[0]=0; }
         break;
     case 7321:
         caption(21,"LIBRARY COMPUTER",128);
@@ -380,7 +404,7 @@ void choose(void)
     default:
         number_pad(); break;
     }
-    used=0;
+    used=page_plot=0;
     mute_reply=1;
 }
 
