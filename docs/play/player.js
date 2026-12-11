@@ -29,12 +29,18 @@ async function play() {
   });
   nes.loadROM(new Uint8Array(await response.arrayBuffer()));
   const keys = {ArrowUp:"UP", ArrowDown:"DOWN", ArrowLeft:"LEFT", ArrowRight:"RIGHT",
-    KeyZ:"A", Space:"A", KeyX:"B", Enter:"START"};
+    KeyA:"A", KeyB:"B", KeyZ:"A", Space:"A", KeyX:"B", Enter:"START"};
   const held = new Map();
-  const pulse = new Set();
+  const taps = new Map();
+  const lastRead = new Set();
+  let frameNumber = 0;
+  function tap(name) {
+    // Allow a short tap during a menu redraw to reach the next controller poll.
+    taps.set(name, frameNumber + 30);
+  }
   const applied = new Set();
   function hold(source, name) {
-    if (!held.has(source)) pulse.add(name);
+    if (!held.has(source) && !Array.from(held.values()).includes(name)) tap(name);
     held.set(source, name);
   }
   function keyboard(e, down) {
@@ -44,7 +50,11 @@ async function play() {
       if (held.delete(e.code)) e.preventDefault();
       return;
     }
-    if (!name || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("a,button")) return;
+    if (!name || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    const target = e.target;
+    if (target.isContentEditable || target.closest?.("input,textarea,select")) return;
+    // Keep native activation on focused controls. Letter keys still play.
+    if ((e.code === "Enter" || e.code === "Space") && target.closest?.("a,button")) return;
     e.preventDefault();
     hold(e.code, name);
   }
@@ -61,18 +71,18 @@ async function play() {
       held.delete(e.pointerId);
       button.classList.remove("pressed");
     });
-    button.addEventListener("click", e => { if (e.detail === 0) pulse.add(button.dataset.button); });
+    button.addEventListener("click", e => { if (e.detail === 0) tap(button.dataset.button); });
   }
   function clearInput() {
-    held.clear(); pulse.clear();
+    held.clear(); taps.clear();
     for (const name of applied) nes.buttonUp(1,jsnes.Controller["BUTTON_"+name]);
     applied.clear();
     document.querySelectorAll(".pressed").forEach(button => button.classList.remove("pressed"));
   }
   window.addEventListener("blur",clearInput);
   function step() {
-    const active = new Set([...held.values(), ...pulse]);
-    pulse.clear();
+    ++frameNumber;
+    const active = new Set(held.values());
     const pad = Array.from(navigator.getGamepads?.() || []).find(p => p?.mapping === "standard");
     if (pad) {
       for (const [name,index] of Object.entries({A:0,B:1,START:9,UP:12,DOWN:13,LEFT:14,RIGHT:15})) {
@@ -83,11 +93,26 @@ async function play() {
       if (pad.axes[1] < -.5) active.add("UP");
       if (pad.axes[1] > .5) active.add("DOWN");
     }
+    for (const [name, until] of taps) {
+      if (frameNumber > until) taps.delete(name);
+      else if (lastRead.has(name)) active.delete(name); // A second tap needs a release edge.
+      else active.add(name);
+    }
     for (const name of applied) if (!active.has(name)) nes.buttonUp(1,jsnes.Controller["BUTTON_"+name]);
     for (const name of active) if (!applied.has(name)) nes.buttonDown(1,jsnes.Controller["BUTTON_"+name]);
     applied.clear();
     for (const name of active) applied.add(name);
+    // These cartridges strobe $4016 before reading the pad. JSNES records
+    // its cycle, so a rendered frame alone does not consume a pending tap.
+    const previousPoll = nes.mmap.joypadLastWriteCycle;
     nes.frame();
+    if (nes.mmap.joypadLastWriteCycle !== previousPoll) {
+      lastRead.clear();
+      for (const name of active) {
+        lastRead.add(name);
+        taps.delete(name);
+      }
+    }
   }
   const interval = 1000 / 60;
   let last;
